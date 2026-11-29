@@ -257,6 +257,23 @@ def test_human_segments_join_but_draft_segments_do_not():
     assert len(draft) == 2
 
 
+def test_overwriting_one_whole_draft_segment_keeps_its_proposal_like_changing_its_class():
+    # The model's proposal is what the error rate of drafts is measured from,
+    # so it must survive a correction made with S/E as it does one made with C.
+    exact = ls.overwrite(_draft(), 0.0, 10.0, "both_airborne")
+    assert exact[0].extra == ls.set_class(_draft(), 0, "both_airborne")[0].extra == {**DRAFT, "source": "human"}
+    wider = ls.overwrite(_draft(), 0.0, 12.0, "both_airborne")   # swallows 0-10, trims 10-20
+    assert _spans(wider)[0] == (0.0, 12.0, "both_airborne")
+    assert wider[0].extra == {**DRAFT, "source": "human"} and wider[1].extra == DRAFT
+
+
+def test_overwriting_several_whole_segments_or_part_of_one_keeps_no_proposal():
+    both = ls.overwrite(_draft(), 0.0, 20.0, "both_airborne")
+    assert both[0].extra == {"source": "human"}
+    part = ls.overwrite(_draft(), 2.0, 8.0, "both_airborne")
+    assert part[1].extra == {"source": "human"}
+
+
 # gold (test-only) videos
 
 def test_a_video_is_either_training_or_gold_never_both(tmp_path, monkeypatch):

@@ -2,11 +2,25 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** November 27, 2026
+**Last Updated:** November 29, 2026
 
 ---
 
 ## Changelog
+
+### November 29, 2026 - Plan: a Community Web Labeller; Overwrite Keeps a Draft's Proposal
+
+**Session Goal:** Let community members help label without the owner's time, and settle what that needs from the label format.
+
+**Changes:**
+- `docs/DEVELOPMENT.md` plan - new section "Community labelling: a web labeller". It is a separate, general-purpose repo driven by a schema file, with a YouTube mode and a frame-exact local-file mode. The draft workflow stays the owner's for now. The owner labels gold games in local-file mode, and community files are training labels. Before contributors start, two things are needed: the relabel and an assignment list. There is no practice round, because contributors volunteer their time. Instead, the class definitions and example frames are shown in the tool, the owner reviews each person's first game, two people occasionally label the same game, and the gold set is the backstop. The method for comparing two label files, taken from runitback-labeler, is recorded for overlap games. The label format becomes a contract fixed by shared data-file test cases. The fields and cases asked for by runitback-labeler are listed there: video fps, duration and resolution; a chosen handle; mode per game; unknown fields kept at every level; and its gold-coverage and file-name rules.
+- `tools/label_segments.py` - `overwrite` covering exactly one whole segment now keeps that segment's fields (`model_label`, `llm_label`, `needs_review`) and makes it `human`, as C already did. Before, the new segment carried only `source: "human"`, so correcting a draft segment with S/E lost the record of what the model proposed, which runitback-labeler computes the draft error rate from. Covering several whole segments, or part of one, still makes a plain `human` segment.
+- `tests/test_label_segments.py` - two tests for the rule above.
+
+**Results:**
+- Fast suite: 144 passed (142 before), 6 xfailed.
+
+---
 
 ### November 27, 2026 - Inference Reads the Model's Own Classes (ISSUE-017)
 
@@ -1103,6 +1117,12 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
      runitback-labeler 2026-11-27): `human` when a person creates a segment,
      changes its class, or moves one of its edges; unchanged on pieces left by
      a cut or an overwrite.
+   - An overwrite that covers exactly one whole segment is that segment
+     relabelled, like C: it keeps the segment's fields (`model_label`,
+     `llm_label`, `needs_review`), so the record of what a draft proposed
+     survives the correction (asked for by runitback-labeler 2026-11-29; it
+     is what the draft error rate is computed from). Covering several whole
+     segments, or part of one, makes a plain `human` segment.
 3. **The three new classes, end to end.**
    - *(Done 2026-11-27.)* Keys P = `pre_game`, X = `game_end`,
      F = `finishing_blow` in the label tool; one shared class list for the
@@ -1239,3 +1259,116 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
    - After each retrain, score the gold set: a model trained on drafts must
      beat the one before it there, or the drafts' errors are winning.
 10. **Generalise** the label tool and training beyond this class set and project.
+
+### Community labelling: a web labeller (planned 2026-11-29)
+
+Goal: friends and Smash community members label sets in a browser, so labelled
+data does not wait on the owner's time. It runs alongside the loop above: the
+draft-and-review workflow (`runitback-labeler` plus the review screen, steps
+7-8) is the owner's alone for now. Community members label from scratch, with
+no draft, and send the label file to the owner. If the draft workflow opens to
+everyone later, the web labeller gains a review mode (step 8's screen).
+
+**A separate repo, not part of RunItBack.** It is a general-purpose video
+labeller (step 10), hosted on GitHub Pages, named clearly apart from
+`runitback-labeler`. It knows nothing about Smash: a per-project **schema
+file** gives the classes, their keys, colours and definitions, and what a group
+is called (RunItBack: the 14 classes, "games"). RunItBack keeps the
+Smash-specific parts: its schema, a validator, the import into `raw_labels/` or
+`gold_labels/`, and training.
+
+**Two video modes, same keys and same file format.**
+- **YouTube:** paste a link, label over the embedded player. Easiest, but
+  times are approximate; how far off is measured first, on `XUkRx6CpL04`.
+- **Local file:** the contributor downloads the video (a yt-dlp command is
+  given) and opens it in the page. Frame-exact, as in `scene_labeler.py`.
+- The videos are never hosted by us (copyright and bandwidth). The mode is
+  recorded **per game**, since a file may be finished in a different mode
+  from the one it was started in.
+
+**Gold stays the owner's, for now.** Gold games are the yardstick, so they are
+labelled by the owner in local-file mode or in `scene_labeler.py`, never in
+YouTube mode: runitback-labeler scores on a 0.1s grid and human segments are
+often 0.2-0.6s, so a timing error in gold would be charged to the model. Community
+files are training labels. If community gold is wanted later, each such game is
+labelled by two people and the owner settles the differences.
+
+**Label format 1 is a published contract.** The web labeller, `scene_labeler.py`
+and runitback-labeler all read and write it, and none can import another's code,
+so the rules are fixed by **shared test cases stored as data files** (input
+file, edit, expected file) that each side runs:
+- `format` at the top level. Unknown fields survive load and save at all three
+  levels: segment, game (`produced_by`, `status`, bounds fields) and file
+  (`role`, `format`), so a later review mode cannot lose draft fields.
+- Each file records the video it was labelled on: `fps`, `duration_sec` and
+  resolution. The import refuses a file whose video does not match the cached
+  copy (a different encode, a trimmed download), rather than letting it show up
+  as bad accuracy.
+- Who labelled: a handle the person chose, on the file or game, never an email
+  or real name (the files and repos are public). Every segment in a
+  from-scratch file is `source: "human"`.
+- The editing rules, one case per edit: create, class change, edge move (both
+  neighbours human), cut, overwrite trim, overwrite of one whole segment
+  (keeps its fields). No edit changes `needs_review` or `spot_check`. Joining
+  never merges a segment that carries a draft field. No edit leaves an
+  overlap; gaps are allowed.
+- A segment may start up to 0.05s before its game's `start_sec` (game 3 of
+  `XUkRx6CpL04` does). Times are stored to 4 decimals, and a legacy 0.1s-grid
+  file loads and saves unchanged.
+- A class outside the schema is refused by the validator, naming the segment.
+  `role: "gold"` is kept, and import into training refuses a gold file.
+- A gold game counts as hand-labelled only when labels cover it from
+  `start_sec` to `end_sec` with at most 2.0s unlabelled, so its `end_sec` must
+  be its real end (G in `scene_labeler.py`). The file's `video_id` equals its
+  file name exactly, case included. (Both checked by runitback-labeler.)
+
+**Before contributors start:**
+1. The owner's relabel of `XUkRx6CpL04` with the 14 classes (step 3), so the
+   class list and its definitions are final.
+2. **An assignment list:** which video and game each person labels.
+
+**Checking contributors' labels, without a practice round (decided
+2026-11-29).** Contributors give their time for free, so every game they label
+is real work. Their files are not simply trusted; the checking costs the
+owner's time instead of theirs:
+- **Prevent:** the web labeller shows each class's definition
+  (`docs/SCENE_CLASSES.md`) and an example frame or two beside the keys. Most
+  bad labels come from misreading a class.
+- **First game reviewed:** each person's first game is an ordinary training
+  game that the owner skims in `scene_labeler.py` and corrects. Clean: later
+  files are spot-checked only. A class misread: the person is told, and the
+  game is fixed rather than thrown away. Files wait for this check, so
+  contributors can start before the owner has time.
+- **Occasional overlap:** now and then two people get the same game. Both
+  files are training data; where they disagree shows an unclear class or a
+  struggling labeller.
+- **Gold as the backstop:** after each retrain the model must score better on
+  the gold set (step 9). Files carry the labeller's handle, so a batch that
+  makes it worse can be traced and dropped. One person's single game may not
+  move the gold score visibly, so this backs up the first-game review rather
+  than replacing it.
+
+**Comparing two label files** (overlap games, the owner's label-twice baseline)
+uses runitback-labeler's method (`labeler/evaluate.py` there), to be
+reimplemented in the web labeller or a RunItBack tool:
+   - Points at the middle of each tenth of a second inside the reference
+     game's [start, end): 10.05, 10.15, and so on. A segment covers t when
+     start <= t < end.
+   - A point either side leaves unlabelled is dropped and its time reported
+     separately: the seconds scored, and the candidate's unlabelled seconds
+     inside the reference's labelled time. Otherwise labelling little would
+     score well.
+   - Accuracy is the share of points where the classes match. Per class:
+     recall and precision by time, "-" for a zero denominator.
+   - Pinned case: reference both_grounded 10.0-10.5 and one_airborne
+     10.6-11.0, candidate both_grounded 10.0-11.0, game 10.0-11.0 -> 9 points
+     (10.55 dropped), accuracy 5/9.
+   - Report a second figure beside it: accuracy with points within 0.1s of a
+     reference boundary left out. The gap between the two shows how much of
+     the disagreement is boundary placement and how much is class choice.
+     Always report both.
+   - **Read agreement against a baseline.** Boundary differences count as
+     errors, so careful people will not reach 100%. The baseline: the owner
+     labels the same game twice, some days apart. Keep the 0.1s grid when
+     comparing people, even on frame-exact files, so YouTube-mode files are not
+     penalised for their time error, and state the grid used.
