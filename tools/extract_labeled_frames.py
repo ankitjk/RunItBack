@@ -254,7 +254,7 @@ def extract_frames_from_video(
 
 SPLITS = ("train", "val", "test")
 
-# Seconds of training frames dropped just before each validation block, so no
+# Seconds of training frames dropped on each side of a validation block, so no
 # training frame is a near-duplicate of a validation frame (game split only).
 DEFAULT_VAL_GAP_SECS = 5.0
 
@@ -346,9 +346,13 @@ def assign_game_splits(
 
     - test: every frame of one held-out game, or of every game of one held-out
       video (`test_video`). Evaluated once, after training.
-    - val: the last `val_ratio` of each remaining game's labeled time span. Used
-      to choose the checkpoint, so it must not be a test game.
-    - train: the rest, minus frames within `val_gap_secs` before a val block.
+    - val: `val_ratio` of each remaining game's labeled time span, from its
+      middle. Used to choose the checkpoint, so it must not be a test game. Not
+      the end: `game_end` and `finishing_blow` only occur at a game's end, and
+      a block there left them no training frames (ISSUE-026). The start and end
+      stay in training.
+    - train: the rest, minus frames within `val_gap_secs` either side of a val
+      block.
 
     Returns:
         (frames by split, a manifest describing the split for split_manifest.json)
@@ -373,12 +377,13 @@ def assign_game_splits(
             continue
         start = min(f.time_sec for f in group_frames)
         end = max(f.time_sec for f in group_frames)
-        val_start = end - (end - start) * val_ratio
-        val_blocks[group] = [round(val_start, 2), round(end, 2)]
+        middle, half = (start + end) / 2, (end - start) * val_ratio / 2
+        val_start, val_end = middle - half, middle + half
+        val_blocks[group] = [round(val_start, 2), round(val_end, 2)]
         for f in group_frames:
-            if f.time_sec >= val_start:
+            if val_start <= f.time_sec < val_end:
                 splits["val"].append(f)
-            elif f.time_sec >= val_start - val_gap_secs:
+            elif val_start - val_gap_secs <= f.time_sec < val_end + val_gap_secs:
                 dropped += 1
             else:
                 splits["train"].append(f)
@@ -621,7 +626,7 @@ def main():
         "--val-gap",
         type=float,
         default=DEFAULT_VAL_GAP_SECS,
-        help="Seconds of training frames dropped before each validation block (game split only)",
+        help="Seconds of training frames dropped either side of each validation block (game split only)",
     )
     parser.add_argument(
         "--splits-only",

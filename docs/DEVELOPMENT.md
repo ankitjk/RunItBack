@@ -8,6 +8,45 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 29, 2026 - First 14-Class Models; Validation Block Moved to Mid-Game (ISSUE-026, ISSUE-027)
+
+**Session Goal:** Train the 14-class model on the relabelled `XUkRx6CpL04` and hand it to runitback-labeler.
+
+**Problem:**
+- The first build (`2026-11-29_14class-g3`, `--test-game 3`) trained neither `game_end` nor `finishing_blow`: 0 training frames each (29 and 6 in validation). The game split made the last 15% of every training game the validation block. Both classes only occur at a game's end, so all their frames went to validation (ISSUE-026).
+
+**Changes:**
+- `tools/extract_labeled_frames.py` - the validation block is now `val_ratio` of each training game taken from its **middle**, with the 5s gap dropped on **both** sides (before, only on the side facing training). A game's start and end stay in training. Validation no longer holds the start- and end-of-game classes. It only picks the checkpoint; the held-out test game still covers every class. Fixes ISSUE-026.
+- `tools/build_scene_model.py`, `docs/ARCHITECTURE.md` - help text and description of the split.
+- `tests/test_scene_splits.py` - the gap test checks both sides; a new test checks that `pre_game`, `finishing_blow` and `game_end` at a game's ends reach training.
+- `docs/ISSUES.md` - ISSUE-026 found and fixed. ISSUE-027 opened: rare-class over-prediction from plain inverse-frequency weights. It was noted in every run since November 16 but never tracked, and the new classes make it much worse.
+
+**Results** (test game `XUkRx6CpL04:3`; one run each, Gemini not involved; earlier runs on this game varied 39-51% between runs):
+
+| Run | Split | Classes trained | Test frames | Accuracy | Macro recall |
+|---|---|---|---|---|---|
+| `2026-11-26_baseline-11class-g3` | end of game | 8 of 11 | 496 | 45.6% | 48.7% |
+| `2026-11-29_14class-g3` | end of game | 9 of 14 | 477 | 40.9% | 49.5% |
+| `2026-11-29_14class-g3-midval` | middle | 10 of 14 | 491 | 34.2% | 46.4% |
+
+- **The fix works:** `game_end` is trained (29 frames) and gets 14/14 on the test game; `pre_game` gets 7/7.
+- `finishing_blow` has 6 training frames, under the 10-frame minimum, so it is still left out; it needs more labelled videos.
+- `respawning` recall is 96% in both 14-class runs (82% in the 11-class baseline), likely because the GAME! screens are no longer part of it.
+- **The model over-predicts the new classes on gameplay (ISSUE-027).** In the middle-split run:
+  - `pre_game` was predicted 127 times, 7 of them correct;
+  - `game_end` was predicted 70 times, 14 correct;
+  - `both_airborne` and `one_on_ledge` fell to 0% recall.
+
+  The first 14-class run over-predicted `pre_game` as well (144 predicted, 7 correct). These two classes look like gameplay: players stand still during the countdown, and the stage stays visible after the GAME! text goes. Their small frame counts give them large inverse-frequency weights.
+- Training: 13.3 and 13.1 minutes on MPS. ONNX checks passed. The deployed model is unchanged.
+- **Not handed to runitback-labeler:** with this much over-prediction, its drafts would put `pre_game` and `game_end` across gameplay.
+- Fast suite: 145 passed, 6 xfailed.
+
+**Left Open:**
+- ISSUE-027: softer class weights (square-root inverse frequency or a cap) are the next experiment. Restricting `pre_game` / `game_end` to before GO! and after GAME! at inference is a second option.
+
+---
+
 ### November 29, 2026 - XUkRx6CpL04 Relabelled with the New Classes (Step 3)
 
 **Session Goal:** Give the training video the three new classes, so the 14-class model can be trained and handed to runitback-labeler.

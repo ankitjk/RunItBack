@@ -73,7 +73,25 @@ def test_validation_is_separated_from_training_by_the_gap(three_games):
         train_times = [f.time_sec for f in splits["train"] if f.group == group]
         val_times = [f.time_sec for f in splits["val"] if f.group == group]
         assert train_times and val_times
-        assert min(val_times) - max(train_times) > 5.0
+        # Training frames on both sides of the block, none within the gap of it.
+        assert min(train_times) < min(val_times) and max(train_times) > max(val_times)
+        assert all(t < min(val_times) - 5.0 or t > max(val_times) + 5.0 for t in train_times)
+
+
+def test_a_game_start_and_end_stay_in_training(tmp_path):
+    # ISSUE-026: with the validation block at each game's end, game_end and
+    # finishing_blow (which only occur there) never reached training.
+    frames_dir = tmp_path / "frames"
+    for game, offset in [(1, 0), (2, 200), (3, 400)]:
+        _make_frames(frames_dir, "XUkRx6CpL04", game, offset, offset + 5, "pre_game")
+        _make_frames(frames_dir, "XUkRx6CpL04", game, offset + 5, offset + 90, "both_grounded")
+        _make_frames(frames_dir, "XUkRx6CpL04", game, offset + 90, offset + 91, "finishing_blow")
+        _make_frames(frames_dir, "XUkRx6CpL04", game, offset + 91, offset + 95, "game_end")
+    splits, _ = elf.assign_game_splits(elf.collect_frames(frames_dir), test_game="3")
+
+    trained = {f.scene_class for f in splits["train"]}
+    assert {"pre_game", "finishing_blow", "game_end"} <= trained
+    assert {f.scene_class for f in splits["val"]} == {"both_grounded"}
 
 
 def test_default_test_game_is_the_last_one(three_games):
