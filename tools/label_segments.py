@@ -228,16 +228,26 @@ def overwrite(labels: list[SegmentLabel], start: float, end: float, scene_class:
             and touching[0].start_sec <= start + EPS and touching[0].end_sec >= end - EPS):
         raise EditError(f"Already {scene_class} ({touching[0].describe()}); nothing changed")
 
-    out = []
+    out, swallowed = [], []
     for s in labels:
         if s.end_sec <= start + EPS or s.start_sec >= end - EPS:
             out.append(s)
             continue
+        if s.start_sec >= start - EPS and s.end_sec <= end + EPS:
+            swallowed.append(s)
         if s.start_sec < start - EPS:
             out.append(_piece(s, s.start_sec, start))
         if s.end_sec > end + EPS:
             out.append(_piece(s, end, s.end_sec))
-    new = SegmentLabel(start, end, scene_class, dict(HUMAN))
+    # Covering exactly one whole segment is that segment relabelled (and perhaps
+    # widened), the same as C and [ / ]: it keeps its fields, so a draft's
+    # model_label and llm_label survive the correction. That record is what the
+    # error rate of drafts is measured from. Several whole segments have no
+    # single proposal to keep.
+    if len(swallowed) == 1:
+        new = _decided(swallowed[0], start_sec=start, end_sec=end, scene_class=scene_class)
+    else:
+        new = SegmentLabel(start, end, scene_class, dict(HUMAN))
     return _join_neighbours(out, new)
 
 
