@@ -10,11 +10,17 @@
       "labels": [
         {
           "start_sec": 0.0,
-          "end_sec": 30.8,
+          "end_sec": 27.2667,
           "class": "non_gameplay"
         },
         {
-          "start_sec": 30.8,
+          "start_sec": 27.2667,
+          "end_sec": 30.8167,
+          "class": "pre_game",
+          "source": "human"
+        },
+        {
+          "start_sec": 30.8167,
           "end_sec": 31.4,
           "class": "both_grounded"
         },
@@ -1075,16 +1081,29 @@
         },
         {
           "start_sec": 189.7,
-          "end_sec": 193.46,
+          "end_sec": 192.15,
           "class": "one_offstage"
         },
         {
-          "start_sec": 193.46,
-          "end_sec": 197.28,
-          "class": "respawning"
+          "start_sec": 192.15,
+          "end_sec": 193.2,
+          "class": "finishing_blow",
+          "source": "human"
         },
         {
-          "start_sec": 197.28,
+          "start_sec": 193.2,
+          "end_sec": 193.4667,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 193.4667,
+          "end_sec": 197.2833,
+          "class": "game_end",
+          "source": "human"
+        },
+        {
+          "start_sec": 197.2833,
           "end_sec": 204.0,
           "class": "non_gameplay"
         }
@@ -1098,13 +1117,20 @@
       "labels": [
         {
           "start_sec": 204.0,
-          "end_sec": 237.0,
+          "end_sec": 233.4167,
           "class": "non_gameplay"
         },
         {
-          "start_sec": 237.0,
+          "start_sec": 233.4167,
+          "end_sec": 236.9667,
+          "class": "pre_game",
+          "source": "human"
+        },
+        {
+          "start_sec": 236.9667,
           "end_sec": 237.4,
-          "class": "both_grounded"
+          "class": "both_grounded",
+          "source": "human"
         },
         {
           "start_sec": 237.4,
@@ -2843,16 +2869,29 @@
         },
         {
           "start_sec": 424.0,
-          "end_sec": 425.9,
+          "end_sec": 424.1333,
           "class": "one_offstage"
         },
         {
-          "start_sec": 425.9,
-          "end_sec": 429.61,
-          "class": "respawning"
+          "start_sec": 424.1333,
+          "end_sec": 425.1833,
+          "class": "finishing_blow",
+          "source": "human"
         },
         {
-          "start_sec": 429.61,
+          "start_sec": 425.1833,
+          "end_sec": 425.9,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 425.9,
+          "end_sec": 429.6167,
+          "class": "game_end",
+          "source": "human"
+        },
+        {
+          "start_sec": 429.6167,
           "end_sec": 437.1,
           "class": "non_gameplay"
         }
@@ -2866,11 +2905,17 @@
       "labels": [
         {
           "start_sec": 437.1,
-          "end_sec": 465.6,
+          "end_sec": 462.0667,
           "class": "non_gameplay"
         },
         {
-          "start_sec": 465.6,
+          "start_sec": 462.0667,
+          "end_sec": 465.6167,
+          "class": "pre_game",
+          "source": "human"
+        },
+        {
+          "start_sec": 465.6167,
           "end_sec": 465.8,
           "class": "both_grounded"
         },
@@ -3981,18 +4026,32 @@
         },
         {
           "start_sec": 629.4,
-          "end_sec": 632.21,
+          "end_sec": 630.9167,
           "class": "both_offstage"
         },
         {
-          "start_sec": 632.21,
-          "end_sec": 636.26,
-          "class": "respawning"
+          "start_sec": 630.9167,
+          "end_sec": 631.9333,
+          "class": "finishing_blow",
+          "source": "human"
         },
         {
-          "start_sec": 636.26,
+          "start_sec": 631.9333,
+          "end_sec": 632.2167,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 632.2167,
+          "end_sec": 635.9,
+          "class": "game_end",
+          "source": "human"
+        },
+        {
+          "start_sec": 635.9,
           "end_sec": 646.4,
-          "class": "non_gameplay"
+          "class": "non_gameplay",
+          "source": "human"
         }
       ]
     }

@@ -8,6 +8,41 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 29, 2026 - XUkRx6CpL04 Relabelled with the New Classes (Step 3)
+
+**Session Goal:** Give the training video the three new classes, so the 14-class model can be trained and handed to runitback-labeler.
+
+**Changes:**
+- `data/scene_classifier/raw_labels/XUkRx6CpL04.json`, all three games, written with the label tool's own edits (`label_segments.overwrite`). Every time below was approved by the owner from before/first/last/after frames:
+
+  | | Game 1 | Game 2 | Game 3 |
+  |---|---|---|---|
+  | `pre_game` (first stage frame -> GO!) | 27.2667-30.8167 | 233.4167-236.9667 | 462.0667-465.6167 |
+  | `finishing_blow` (red flash) | 192.1500-193.2000 | 424.1333-425.1833 | 630.9167-631.9333 |
+  | `respawning` (KO blast before GAME!) | 193.2000-193.4667 | 425.1833-425.9000 | 631.9333-632.2167 |
+  | `game_end` (GAME! -> transition) | 193.4667-197.2833 | 425.9000-429.6167 | 632.2167-635.9000 |
+
+  - The GAME! screens were `respawning`; they become `game_end`.
+  - GO! is the first frame showing its letters; the swoosh frame before it stays `pre_game`. GO! moved by one or two frames from the 0.1s-grid times (30.8, 237.0, 465.6).
+  - The KO blasts were `one_offstage` / `both_offstage`. They are `respawning` by its definition (a flash showing a player was just knocked out).
+  - Game 3's transition starts at the white slash (635.90), matching the first frame of the wipe in games 1 and 2. The old 636.26 matched no visible change. The screen turns fully white at 636.50; that was offered as the end instead and rejected.
+- How the times were found:
+  - per-frame colour and change over the whole video, then frame-by-frame sheets;
+  - GO! and GAME! candidates from `detect_go_screen` / `detect_game_screen`. The GAME! detector fires up to 0.83s after the first GAME! frame (games 2 and 3), so the frame-exact start came from the sheets.
+  - The stage cut is 213 frames before GO! in all three games.
+- A finishing blow is labelled for any red flash, KO or not (the owner confirmed `docs/SCENE_CLASSES.md`'s rule). A scan of the whole video for one-frame jumps in redness found exactly these three. In this set, each flash was the game-winning KO. The next-largest jumps in gameplay were under a third as large: KO counters and hit effects, checked by eye.
+
+**Results:**
+- Label file: 3 segments more per game, no overlaps. Its four existing gaps (1.2s in total) are unchanged.
+- Fast suite: 144 passed, 6 xfailed.
+- New-class time in the video:
+  - `pre_game`: 10.65s;
+  - `game_end`: 11.2s;
+  - `finishing_blow`: 3.1s, which may fall under the 10-frame training minimum once segment edges are skipped.
+- No model retrained yet.
+
+---
+
 ### November 29, 2026 - Plan: a Community Web Labeller; Overwrite Keeps a Draft's Proposal
 
 **Session Goal:** Let community members help label without the owner's time, and settle what that needs from the label format.
@@ -1134,11 +1169,9 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
      the detector's disadvantage tags. Its `respawning` rules needed no change:
      they key on `respawning` alone, so a GAME! screen predicted as `game_end`
      is no longer part of a respawn run.
-   - **Relabel `XUkRx6CpL04`** with the step-2 editing. Claude proposes
-     frame-exact times; the owner approves before anything is written:
-     - `game_end`: the 3 GAME! segments, a class change only.
-     - `pre_game`: each game's entrance start (its end is the GO! already marked).
-     - `finishing_blow`: each red-flash zoom, split out of the segment it sits in.
+   - *(Done 2026-11-29.)* **Relabel `XUkRx6CpL04`**: frame-exact `pre_game`,
+     `finishing_blow` and `game_end` in all three games, approved by the
+     owner (see the changelog).
    - Retrain with step 1's command, and give the labeller the model.
    - `finishing_blow` shows at most a few times per set (final stock only), so
      it may stay under the 10-frame training minimum until more videos are
