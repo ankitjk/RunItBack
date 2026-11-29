@@ -91,8 +91,16 @@ def get_transforms(train: bool = True) -> transforms.Compose:
         ])
 
 
-def compute_class_weights(dataset: datasets.ImageFolder) -> torch.Tensor:
-    """Compute inverse frequency class weights for imbalanced data.
+CLASS_WEIGHTINGS = ("inverse", "sqrt")
+
+
+def compute_class_weights(dataset: datasets.ImageFolder, weighting: str = "sqrt") -> torch.Tensor:
+    """Class weights for imbalanced data: inverse frequency, or its square root.
+
+    "inverse" makes a class with 14 frames weigh 13x one with 182, and the
+    model then answers rare classes for ordinary frames (ISSUE-027). "sqrt",
+    the default since 2026-11-29, keeps rare classes weighted more, by the
+    square root of that ratio (3.6x).
 
     One weight per class in the dataset, matching the model's output count.
     Inverse frequency is extreme for a class with a handful of frames (1 frame
@@ -106,8 +114,11 @@ def compute_class_weights(dataset: datasets.ImageFolder) -> torch.Tensor:
     for _, label in dataset.samples:
         class_counts[label] += 1
 
-    # Inverse frequency weighting
+    if weighting not in CLASS_WEIGHTINGS:
+        raise ValueError(f"Unknown class weighting {weighting!r}; choose from {CLASS_WEIGHTINGS}")
     weights = 1.0 / class_counts
+    if weighting == "sqrt":
+        weights = weights.sqrt()
     weights = weights / weights.sum() * num_classes  # Normalize
 
     return weights
@@ -379,6 +390,7 @@ def train_model(
     pretrained: bool = True,
     workers: int = 4,
     min_class_frames: int = 10,
+    class_weighting: str = "sqrt",
 ) -> dict:
     """Train on data_dir/{train,val}, score data_dir/test once, export ONNX.
 
@@ -458,7 +470,7 @@ def train_model(
     model = model.to(device)
 
     # Compute class weights for imbalanced data
-    class_weights = compute_class_weights(train_dataset).to(device)
+    class_weights = compute_class_weights(train_dataset, class_weighting).to(device)
     print(f"Class weights: {class_weights.tolist()}")
 
     criterion = nn.CrossEntropyLoss(weight=class_weights, label_smoothing=label_smoothing)
@@ -574,6 +586,13 @@ def add_training_args(parser: argparse.ArgumentParser) -> None:
         help="Leave out classes with fewer training frames than this - too few to learn, "
         "and their inverse-frequency weight swamps the loss",
     )
+    parser.add_argument(
+        "--class-weighting",
+        choices=CLASS_WEIGHTINGS,
+        default="sqrt",
+        help="Loss weight per class: square root of inverse frequency (default), or plain "
+        "inverse frequency, which over-predicts rare classes (ISSUE-027)",
+    )
 
 
 def training_kwargs(args: argparse.Namespace) -> dict:
@@ -588,6 +607,7 @@ def training_kwargs(args: argparse.Namespace) -> dict:
         "pretrained": not args.no_pretrained,
         "workers": args.workers,
         "min_class_frames": args.min_class_frames,
+        "class_weighting": args.class_weighting,
     }
 
 

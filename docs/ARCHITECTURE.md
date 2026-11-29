@@ -81,12 +81,18 @@ live path.
 - **Class definitions:** [SCENE_CLASSES.md](SCENE_CLASSES.md): 14 classes. The
   label tool, extraction and training share one list (`SCENE_CLASSES` in
   `tools/label_segments.py`); `pre_game`, `game_end` and `finishing_blow`
-  (keys P, X, F) are not yet labelled or handled by inference.
+  (keys P, X, F) are labelled in `XUkRx6CpL04`. Inference reads them from
+  a model's `class_mapping.json`; the deployed model predates them.
 - **Measured on unseen games** (game held out, November 16-24, 2026, before the
   GAME! screens were relabelled as `respawning`): 39-51% accuracy across runs; pooled 48.3% over three folds.
   The same code on a random frame split scores 76.4% - the difference is
   near-duplicate frames leaking across splits. `respawning` recall is 97-100%,
   but its precision is 19-54%: rare classes are over-predicted.
+- **First 14-class model** (`2026-11-29_14class-g3-midval-sqrt`, game 3 held
+  out, one run): 55.0% accuracy, macro recall 52.9%. `game_end` 14/14,
+  `pre_game` 3/7, `respawning` 24/25. Not trained: `finishing_blow` (6
+  frames). Largest confusions: `both_grounded` read as `one_airborne`, and
+  off-stage frames read as `non_gameplay`.
 - **Labelled data:** one video (`XUkRx6CpL04`, 3 games, ~1,600 frames). This is
   the main limit (ISSUE-006).
 
@@ -109,7 +115,9 @@ then
   end-of-game classes (`game_end`, `finishing_blow`) can be trained
   (ISSUE-026).
 - `train_scene_classifier.py`: drops classes with under 10 training frames,
-  scores the test set once, writes `test_metrics.json` and `class_mapping.json`,
+  weights each class by the square root of its inverse frequency (plain
+  inverse frequency made rare classes swamp gameplay, ISSUE-027;
+  `--class-weighting inverse` restores it), scores the test set once, writes `test_metrics.json` and `class_mapping.json`,
   and exports ONNX that accepts any batch size, checked against PyTorch before
   the run ends.
 - It never writes the deployed model's folder; deploying (copying a run's ONNX

@@ -8,6 +8,48 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 29, 2026 - Square-Root Class Weights (ISSUE-027)
+
+**Session Goal:** Stop the 14-class model answering `pre_game` and `game_end` for ordinary gameplay, so it can go to runitback-labeler.
+
+**Problem:**
+- Plain inverse-frequency weights gave `pre_game` (14 training frames) 13x the weight of `one_airborne` (182). On test game 3 the model predicted `pre_game` 127 times (7 right) and `game_end` 70 times (14 right) (ISSUE-027, previous entry).
+
+**Changes:**
+- `tools/train_scene_classifier.py` - `--class-weighting {sqrt,inverse}`, recorded in each run's options. **`sqrt` is now the default:** each class is weighted by the square root of its inverse frequency, so `pre_game` gets 3.6x instead of 13x. `inverse` restores the old weighting. Fixes ISSUE-027.
+- `tests/test_scene_splits.py` - the weight ratios for both weightings, normalisation, and an unknown name refused.
+- `docs/ARCHITECTURE.md` - the weighting, the first 14-class result, and the new classes' status (they were described as not yet labelled).
+
+**Results** (test game `XUkRx6CpL04:3`, 491 frames; same frames and split as `2026-11-29_14class-g3-midval`, only the weighting changed; one run each, Gemini not involved):
+
+Success was decided before the run: the two classes' predictions drop toward their true counts, both classes are still recognised, and the player classes at 0% recover.
+
+| Class (true frames) | Inverse: predicted / correct | Square root: predicted / correct |
+|---|---|---|
+| `pre_game` (7) | 127 / 7 | **4 / 3** |
+| `game_end` (14) | 70 / 14 | **23 / 14** |
+| `respawning` (25) | 68 / 24 | 30 / 24 |
+| `both_airborne` (45) | 0 / 0 | 6 / 3 |
+| `one_on_ledge` (14) | 4 / 0 | 1 / 1 |
+| `both_grounded` (49) | 19 / 12 | 3 / 2 |
+| **Accuracy** | 34.2% | **55.0%** |
+| **Macro recall** | 46.4% | **52.9%** |
+
+- **The over-prediction is gone.** `game_end` keeps 14/14. `pre_game` is under-predicted now (3/7): 3 of its frames went to `non_gameplay`.
+- 55.0% is above the 39-51% range of every earlier run on this game, but it is one run.
+- **What remains is ordinary class confusion, not rare classes:**
+  - `both_grounded` is read as `one_airborne` (44 of 49 frames);
+  - `both_airborne` is read as `one_airborne` (21 of 45);
+  - 52 gameplay frames are read as `non_gameplay`, mostly off-stage frames (21 `one_offstage`, 10 `both_offstage`).
+
+  More labelled video is the expected cure (ISSUE-006).
+- `finishing_blow` is still left out (6 training frames).
+- Training: 18.4 minutes on MPS, with best epoch 9. The ONNX check passed. The deployed model is unchanged.
+- This model goes to runitback-labeler. Trained on games 1-2 only, it can be scored on game 3 and on the gold games.
+- Fast suite: 146 passed, 6 xfailed.
+
+---
+
 ### November 29, 2026 - First 14-Class Models; Validation Block Moved to Mid-Game (ISSUE-026, ISSUE-027)
 
 **Session Goal:** Train the 14-class model on the relabelled `XUkRx6CpL04` and hand it to runitback-labeler.
