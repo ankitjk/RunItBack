@@ -176,9 +176,9 @@ def main() -> None:
         "file changed since they were extracted",
     )
     parser.add_argument("--val-ratio", type=float, default=0.15,
-                        help="Share of each game's time span used for validation")
+                        help="Share of each game's time span used for validation, from its middle")
     parser.add_argument("--val-gap", type=float, default=elf.DEFAULT_VAL_GAP_SECS,
-                        help="Seconds of training frames dropped before each validation block")
+                        help="Seconds of training frames dropped either side of each validation block")
     parser.add_argument("--keep-checkpoints", action="store_true", help="Keep the PyTorch checkpoints (~110 MB each)")
     tsc.add_training_args(parser)
     args = parser.parse_args()

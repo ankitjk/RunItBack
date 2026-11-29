@@ -104,8 +104,10 @@ then
 - `extract_labeled_frames.py`: frames every 0.5s, 0.25s for rare classes. A
   video's earlier frames are replaced, so a label edit leaves nothing stale.
   Splits **by game**: one held-out game, or every game of one held-out video
-  (`--test-video`), is the test set; the last 15% of each other game is
-  validation, with a 5s gap.
+  (`--test-video`), is the test set; 15% from the middle of each other game is
+  validation, with a 5s gap on each side. The middle, not the end, so the
+  end-of-game classes (`game_end`, `finishing_blow`) can be trained
+  (ISSUE-026).
 - `train_scene_classifier.py`: drops classes with under 10 training frames,
   scores the test set once, writes `test_metrics.json` and `class_mapping.json`,
   and exports ONNX that accepts any batch size, checked against PyTorch before
