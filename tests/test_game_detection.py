@@ -30,13 +30,16 @@ class ExpectedGame:
     """Expected game data for test verification."""
     game_number: int
     stage: str
-    start_time: tuple[int, int]  # (minutes, seconds)
-    end_time: tuple[int, int]  # (minutes, seconds)
+    # The first frame, on the 0.5s sampling grid, showing the GO! and GAME!
+    # text. Read from frame strips and confirmed by the owner, 2026-11-30.
+    go_sec: float
+    game_sec: float
     player1_character: str | None = None  # Player 1 character name
     player2_character: str | None = None  # Player 2 character name
     stock_losses: list[ExpectedStockLoss] | None = None  # Expected stock losses
-    # Tolerance for timestamp matching (seconds)
-    timestamp_tolerance: int = 30
+    # Tolerance for timestamp matching (seconds). Detection samples every 0.5s
+    # and finds GAME! 0-1s after it appears.
+    timestamp_tolerance: float = 2.0
 
 
 @dataclass
@@ -63,8 +66,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=1,
                 stage="battlefield",
-                start_time=(0, 12),  # Approximate from detection
-                end_time=(3, 42),
+                go_sec=18.0,
+                game_sec=211.0,
                 player1_character="Ken",
                 player2_character="King Dedede",
                 # Ken (P1) loses all 3 stocks, Dedede (P2) loses none
@@ -77,8 +80,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=2,
                 stage="hollow_bastion",
-                start_time=(4, 7),
-                end_time=(8, 5),
+                go_sec=253.5,
+                game_sec=473.0,
                 player1_character="Ken",
                 player2_character="King Dedede",
                 # Game 2: Ken loses 3 stocks, Dedede loses 2 stocks
@@ -102,8 +105,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=1,
                 stage="battlefield",
-                start_time=(0, 16),
-                end_time=(3, 59),
+                go_sec=16.0,
+                game_sec=238.5,
                 player1_character="Ken",
                 player2_character="Sonic",
                 # Ken (P1) loses 3 stocks, Sonic (P2) loses 2 stocks
@@ -118,8 +121,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=2,
                 stage="hollow_bastion",
-                start_time=(4, 57),
-                end_time=(9, 12),
+                go_sec=297.5,
+                game_sec=552.5,
                 player1_character="Ken",
                 player2_character="Sonic",
                 # Ken (P1) loses 1 stock, Sonic (P2) loses 3 stocks
@@ -133,8 +136,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=3,
                 stage="battlefield",
-                start_time=(9, 53),
-                end_time=(12, 49),
+                go_sec=593.5,
+                game_sec=769.0,
                 player1_character="Ken",
                 player2_character="Sonic",
                 # Ken (P1) loses 1 stock, Sonic (P2) loses 3 stocks
@@ -155,8 +158,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=1,
                 stage="pokemon_stadium_2",
-                start_time=(0, 18),
-                end_time=(2, 40),
+                go_sec=18.0,
+                game_sec=160.0,
                 player1_character="Dark Pit",
                 player2_character="Ken",
                 # Dark Pit (P1) loses 3 stocks, Ken (P2) loses 1 stock
@@ -170,8 +173,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=2,
                 stage="pokemon_stadium_2",
-                start_time=(3, 18),
-                end_time=(6, 39),
+                go_sec=198.5,
+                game_sec=399.0,
                 player1_character="Dark Pit",
                 player2_character="Ken",
                 # Dark Pit (P1) loses 2 stocks, Ken (P2) loses 3 stocks
@@ -186,8 +189,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=3,
                 stage="pokemon_stadium_2",
-                start_time=(7, 21),
-                end_time=(10, 15),
+                go_sec=441.5,
+                game_sec=615.5,
                 player1_character="Dark Pit",
                 player2_character="Ken",
                 # Dark Pit (P1) loses 3 stocks, Ken (P2) loses 2 stocks
@@ -202,8 +205,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=4,
                 stage="pokemon_stadium_2",
-                start_time=(10, 59),
-                end_time=(13, 25),
+                go_sec=660.5,
+                game_sec=805.0,
                 player1_character="Dark Pit",
                 player2_character="Ken",
                 # Dark Pit (P1) loses 3 stocks, Ken (P2) loses 1 stock
@@ -224,8 +227,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=1,
                 stage="small_battlefield",
-                start_time=(0, 21),
-                end_time=(2, 38),
+                go_sec=21.5,
+                game_sec=158.0,
                 player1_character="Steve",
                 player2_character="Palutena",
                 # Steve (P1) loses 1 stock, Palutena (P2) loses 3 stocks
@@ -239,8 +242,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=2,
                 stage="small_battlefield",
-                start_time=(3, 18),
-                end_time=(7, 10),
+                go_sec=199.0,
+                game_sec=430.0,
                 player1_character="Steve",
                 player2_character="Palutena",
                 # Steve (P1) loses 3 stocks, Palutena (P2) loses 2 stocks
@@ -255,8 +258,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=3,
                 stage="small_battlefield",
-                start_time=(7, 42),
-                end_time=(11, 45),
+                go_sec=462.5,
+                game_sec=705.5,
                 player1_character="Steve",
                 player2_character="Palutena",
                 # Steve (P1) loses 3 stocks, Palutena (P2) loses 2 stocks
@@ -271,8 +274,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=4,
                 stage="town_and_city",
-                start_time=(12, 38),
-                end_time=(16, 54),
+                go_sec=758.5,
+                game_sec=1014.0,
                 player1_character="Steve",
                 player2_character="Palutena",
                 # Steve (P1) loses 2 stocks, Palutena (P2) loses 3 stocks
@@ -287,8 +290,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=5,
                 stage="small_battlefield",
-                start_time=(17, 28),
-                end_time=(22, 25),
+                go_sec=1048.5,
+                game_sec=1345.0,
                 player1_character="Steve",
                 player2_character="Palutena",
                 # Steve (P1) loses 3 stocks, Palutena (P2) loses 1 stock
@@ -309,8 +312,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=1,
                 stage="pokemon_stadium_2",
-                start_time=(0, 16),
-                end_time=(3, 25),
+                go_sec=17.0,
+                game_sec=205.5,
                 player1_character="Cloud",
                 player2_character="Pit",
                 # Cloud (P1) loses 3 stocks, Pit (P2) loses 1 stock
@@ -324,8 +327,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=2,
                 stage="pokemon_stadium_2",
-                start_time=(4, 4),
-                end_time=(7, 31),
+                go_sec=244.0,
+                game_sec=451.5,
                 player1_character="Cloud",
                 player2_character="Pit",
                 # Cloud (P1) loses 2 stocks, Pit (P2) loses 3 stocks
@@ -340,8 +343,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=3,
                 stage="small_battlefield",
-                start_time=(8, 23),
-                end_time=(12, 40),
+                go_sec=503.5,
+                game_sec=760.5,
                 player1_character="Cloud",
                 player2_character="Pit",
                 # Cloud (P1) loses 2 stocks, Pit (P2) loses 3 stocks
@@ -363,8 +366,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=1,
                 stage="pokemon_stadium_2",
-                start_time=(0, 31),
-                end_time=(3, 46),
+                go_sec=31.5,
+                game_sec=226.0,
                 player1_character="Mario",
                 player2_character="Ness",
                 # Mario (P1) loses 2 stocks, Ness (P2) loses 3 stocks
@@ -379,8 +382,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=2,
                 stage="pokemon_stadium_2",
-                start_time=(4, 40),
-                end_time=(7, 17),
+                go_sec=280.5,
+                game_sec=437.5,
                 player1_character="Mario",
                 player2_character="Ness",
                 # Mario (P1) loses 1 stock, Ness (P2) loses 3 stocks
@@ -394,8 +397,8 @@ TEST_VIDEOS = [
             ExpectedGame(
                 game_number=3,
                 stage="small_battlefield",
-                start_time=(7, 57),
-                end_time=(10, 47),
+                go_sec=476.5,
+                game_sec=647.5,
                 player1_character="Mario",
                 player2_character="Ness",
                 # Mario (P1) loses 1 stock, Ness (P2) loses 3 stocks
@@ -482,9 +485,10 @@ class TestGameDetection:
     @pytest.mark.slow
     @pytest.mark.parametrize("test_video", TEST_VIDEOS, ids=lambda v: v.video_id)
     def test_timestamp_accuracy(self, test_video: TestVideo):
-        """Test that game timestamps are within tolerance of expected values."""
+        """Each game starts at its GO! and ends at its GAME!, within 2s."""
         from runitback.cli import detect_games
         from runitback.config import settings
+        from runitback.game_bounds import FRAME_INTERVAL_SEC, FRAMES_KEPT_AFTER_GAME
         from runitback.video.downloader import download_video
         from runitback.video.frame_extractor import extract_frames
 
@@ -497,25 +501,20 @@ class TestGameDetection:
         # Detect games
         games = detect_games(frames)
 
+        # analyze reads each game to a few seconds past GAME! (analysis_span).
+        kept_after_game = FRAMES_KEPT_AFTER_GAME * FRAME_INTERVAL_SEC
+        assert len(games) == len(test_video.expected_games), test_video.video_id
         for i, (game, expected) in enumerate(zip(games, test_video.expected_games)):
-            expected_start = timestamp_to_seconds(expected.start_time)
-            expected_end = timestamp_to_seconds(expected.end_time)
+            start_diff = game.start_timestamp - expected.go_sec
+            end_diff = game.end_timestamp - kept_after_game - expected.game_sec
 
-            start_diff = abs(game.start_timestamp - expected_start)
-            end_diff = abs(game.end_timestamp - expected_end)
-
-            assert start_diff <= expected.timestamp_tolerance, (
-                f"Game {i + 1} start time off by {start_diff:.1f}s "
-                f"(expected {seconds_to_timestamp(expected_start)}, "
-                f"got {seconds_to_timestamp(game.start_timestamp)}) "
+            assert abs(start_diff) <= expected.timestamp_tolerance, (
+                f"Game {i + 1} starts {start_diff:+.1f}s from its GO! at {expected.go_sec}s "
                 f"for {test_video.video_id}"
             )
-
-            assert end_diff <= expected.timestamp_tolerance, (
-                f"Game {i + 1} end time off by {end_diff:.1f}s "
-                f"(expected {seconds_to_timestamp(expected_end)}, "
-                f"got {seconds_to_timestamp(game.end_timestamp)}) "
-                f"for {test_video.video_id}"
+            assert abs(end_diff) <= expected.timestamp_tolerance, (
+                f"Game {i + 1} ends {end_diff:+.1f}s from its GAME! at {expected.game_sec}s "
+                f"(after removing the {kept_after_game:g}s kept past it) for {test_video.video_id}"
             )
 
 

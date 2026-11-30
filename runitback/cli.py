@@ -19,9 +19,8 @@ from runitback.cv.ui_detector import (
     FrameType,
     UIState,
     detect_frame_type,
-    detect_game_screen,
-    detect_go_screen,
 )
+from runitback.game_bounds import analysis_span, find_games, frame_signals
 from runitback.utils.logging import setup_logging
 from runitback.video.downloader import (
     DownloadError,
@@ -147,6 +146,28 @@ def format_timestamp(seconds: float) -> str:
     return f"{minutes}:{secs:02d}"
 
 
+def _hud_segments(frame_types: list[tuple[Frame, FrameType]]) -> list[tuple[int, int]]:
+    """Stretches of gameplay HUD, joined across gaps of up to 9s: the fallback
+    when no game is found from GO!/GAME! screens."""
+    segments: list[tuple[int, int]] = []
+    start = None
+    for i, (_, frame_type) in enumerate(frame_types):
+        if frame_type == FrameType.GAMEPLAY:
+            start = i if start is None else start
+        elif start is not None:
+            segments.append((start, i - 1))
+            start = None
+    if start is not None:
+        segments.append((start, len(frame_types) - 1))
+    merged: list[tuple[int, int]] = []
+    for seg_start, seg_end in (seg for seg in segments if seg[1] - seg[0] + 1 >= 5):
+        if merged and seg_start - merged[-1][1] - 1 <= 18:
+            merged[-1] = (merged[-1][0], seg_end)
+        else:
+            merged.append((seg_start, seg_end))
+    return merged
+
+
 def detect_games(
     frames: list[Frame],
     verbose: bool = False,
@@ -182,242 +203,25 @@ def detect_games(
     if not frames:
         return games
 
-    # First pass: detect frame types and GO!/GAME! markers
+    # Frame types (for the HUD) and the GO!/GAME! signals, then the shared
+    # boundary rules in runitback/game_bounds.py (ISSUE-022, ISSUE-023).
     frame_types: list[tuple[Frame, FrameType]] = []
-    go_indices: list[int] = []  # Indices where GO! is detected
-    game_indices: list[int] = []  # Indices where GAME! is detected
-
-    for i, frame in enumerate(frames):
+    signals = []
+    for frame in frames:
         frame_type = detect_frame_type(frame.image)
         frame_types.append((frame, frame_type))
+        signals.append(frame_signals(frame.image, frame.timestamp, frame_type))
 
-        # Check for GO! and GAME! screens
-        if detect_go_screen(frame.image):
-            go_indices.append(i)
-            logger.debug(f"GO! detected at frame {i} ({frame.timestamp:.1f}s)")
-        if detect_game_screen(frame.image):
-            game_indices.append(i)
-            logger.debug(f"GAME! detected at frame {i} ({frame.timestamp:.1f}s)")
+    bounds = find_games(signals, min_game_sec=min_game_duration)
+    logger.info(f"Game boundary markers: {bounds.counts}")
+    for warning in bounds.warnings:
+        logger.warning(warning)
+    merged_segments = [analysis_span(g, len(frames)) for g in bounds.games]
 
-    # Consolidate GO!/GAME! detections - consecutive frames with same marker
-    # should count as a single event (take the first frame of each burst)
-    def consolidate_markers(indices: list[int], min_gap: int = 4) -> list[int]:
-        """Keep only the first frame of each burst of consecutive markers."""
-        if not indices:
-            return []
-        consolidated = [indices[0]]
-        for idx in indices[1:]:
-            if idx - consolidated[-1] >= min_gap:
-                consolidated.append(idx)
-        return consolidated
-
-    go_markers_raw = consolidate_markers(go_indices)
-    game_markers_raw = consolidate_markers(game_indices)
-
-    # Validate GAME! markers by checking for white flash that follows
-    # Real GAME! screens are followed by a bright white flash within 3-8 seconds
-    # This eliminates false positives from green stage elements or menus
-    # NOTE: Must happen BEFORE GO! filtering since GO! pairing depends on valid GAME! markers
-    import cv2
-    import numpy as np
-
-    def has_white_flash_after(marker_idx: int, max_frames: int = 16) -> bool:
-        """Check if there's a white flash within max_frames after the marker."""
-        for offset in range(1, max_frames + 1):
-            check_idx = marker_idx + offset
-            if check_idx < len(frames):
-                gray = cv2.cvtColor(frames[check_idx].image, cv2.COLOR_BGR2GRAY)
-                mean_brightness = np.mean(gray)
-                white_ratio = np.sum(gray > 200) / gray.size
-                # White flash has high brightness and significant white ratio
-                # Relaxed thresholds to handle stream overlays that partially cover the flash
-                if mean_brightness > 180 and white_ratio > 0.5:
-                    return True
-        return False
-
-    game_markers_validated = [m for m in game_markers_raw if has_white_flash_after(m)]
-    logger.debug(f"Validated GAME! markers: {game_markers_raw} -> {game_markers_validated}")
-
-    # Pair GO! markers with GAME! markers to form valid games.
-    # A valid GO! starts a game that ends with the next GAME! marker.
-    # If multiple GO! markers occur before a GAME!, only the FIRST one after the
-    # previous GAME! is valid (the others are likely false positives or replays).
-    #
-    # Strategy:
-    # 1. Start from the beginning (or after the last GAME!)
-    # 2. Find the first GO! marker
-    # 3. Find the next GAME! marker after it
-    # 4. That GO! is valid, skip to after the GAME! and repeat
-    valid_go_set = set()
-
-    # Sort both marker lists (use validated GAME! markers)
-    go_sorted = sorted(go_markers_raw)
-    game_sorted = sorted(game_markers_validated)
-
-    # Start searching from the beginning
-    search_start = 0
-    game_idx = 0
-
-    # Minimum frames between GAME! end and next GO! start
-    # Real games have character select, stage select, loading (~30-40 seconds)
-    # Replays or instant transitions are typically < 20 seconds
-    MIN_GAP_AFTER_GAME = 40  # 20 seconds at 0.5s/frame
-
-    while game_idx < len(game_sorted):
-        game_marker = game_sorted[game_idx]
-
-        # Find the first GO! marker after search_start but before this GAME!
-        # Also require minimum gap after previous GAME! to filter out replay GO! screens
-        first_go = None
-        for go_marker in go_sorted:
-            if go_marker >= search_start and go_marker < game_marker - 20:
-                first_go = go_marker
-                break  # Take the first one only
-
-        if first_go is not None:
-            valid_go_set.add(first_go)
-            logger.debug(f"Paired GO! at {first_go} with GAME! at {game_marker}")
-
-        # Move search_start to after this GAME! plus minimum gap
-        # This filters out GO! screens that appear during replays right after a game ends
-        search_start = game_marker + MIN_GAP_AFTER_GAME
-        game_idx += 1
-
-    # Also check for GO! markers after the last GAME! (ongoing final game)
-    for go_marker in go_sorted:
-        if go_marker >= search_start:
-            valid_go_set.add(go_marker)
-            logger.debug(f"Found GO! at {go_marker} after last GAME! (final game)")
-            break  # Take only the first one
-
-    # Convert to sorted list
-    go_markers = sorted(valid_go_set)
-
-    logger.debug(f"Filtered GO! markers from {go_markers_raw} to {go_markers}")
-
-    # Use the already-validated GAME! markers
-    game_markers = game_markers_validated
-
-    logger.info(f"Detected {len(go_markers)} GO! markers: {go_markers}")
-    logger.info(f"Detected {len(game_markers)} GAME! markers (validated with white flash): {game_markers}")
-
-    # PRIMARY APPROACH: Use GO!/GAME! markers to define game boundaries
-    # GO! markers indicate game starts, GAME! markers indicate game ends
-    # This is more reliable than HUD detection which can be noisy
-
-    # Build games directly from GO!/GAME! marker pairs
-    marker_based_games: list[tuple[int, int]] = []
-
-    # Calculate minimum frames for a valid game (at 0.5s per frame)
-    min_game_frames = int(min_game_duration / 0.5)
-
-    # Match GO! markers with subsequent GAME! markers
-    for i, go_marker in enumerate(go_markers):
-        # Find the next GAME! marker after this GO!
-        next_game_marker = None
-        for game_marker in game_markers:
-            if game_marker > go_marker + 20:  # At least 10 seconds after GO!
-                next_game_marker = game_marker
-                break
-
-        # Also check if there's another GO! marker before the GAME! marker
-        # (which would indicate a new game started)
-        next_go = None
-        if i + 1 < len(go_markers):
-            next_go = go_markers[i + 1]
-
-        # Determine end marker for this game
-        end_marker = None
-        if next_game_marker:
-            # If there's a GO! before the GAME!, end at that GO! minus some offset
-            if next_go and next_go < next_game_marker:
-                end_marker = next_go - 10  # End 5 seconds before next GO!
-            else:
-                end_marker = next_game_marker + 10  # Include a bit after GAME!
-        elif next_go:
-            # No GAME! found, but there's another GO! - end before it
-            end_marker = next_go - 10
-        else:
-            # Last game - extend to near end of video
-            end_marker = len(frames) - 20
-
-        # Only add if this is a valid game (meets minimum duration)
-        if end_marker and (end_marker - go_marker) >= min_game_frames:
-            marker_based_games.append((go_marker, end_marker))
-        else:
-            # Skip this GO! marker - it's likely a false positive or leads to too short a game
-            game_duration = (end_marker - go_marker) * 0.5 if end_marker else 0
-            logger.debug(f"Skipping GO! at frame {go_marker} - game too short ({game_duration:.1f}s)")
-
-    logger.info(f"Marker-based games: {marker_based_games}")
-
-    # FALLBACK: Also use HUD-based detection for segments not covered by markers
-    gameplay_segments: list[tuple[int, int]] = []
-    in_gameplay = False
-    segment_start = 0
-
-    for i, (frame, frame_type) in enumerate(frame_types):
-        if frame_type == FrameType.GAMEPLAY:
-            if not in_gameplay:
-                in_gameplay = True
-                segment_start = i
-        else:
-            if in_gameplay:
-                gameplay_segments.append((segment_start, i - 1))
-                in_gameplay = False
-
-    if in_gameplay:
-        gameplay_segments.append((segment_start, len(frame_types) - 1))
-
-    # Pre-filter and merge HUD-based segments
-    min_segment_frames = 5
-    filtered_segments = [
-        (start, end) for start, end in gameplay_segments
-        if (end - start + 1) >= min_segment_frames
-    ]
-
-    def has_marker_in_range(markers: list[int], start_idx: int, end_idx: int) -> bool:
-        for marker in markers:
-            if start_idx <= marker <= end_idx:
-                return True
-        return False
-
-    # Merge HUD segments, respecting GO!/GAME! markers as boundaries
-    hud_merged: list[tuple[int, int]] = []
-    max_gap_frames = 18
-
-    for start_idx, end_idx in filtered_segments:
-        if hud_merged:
-            prev_start, prev_end = hud_merged[-1]
-            gap_size = start_idx - prev_end - 1
-            check_start = prev_end - 10
-            check_end = start_idx + 10
-
-            has_boundary = (
-                has_marker_in_range(game_markers, check_start, check_end) or
-                has_marker_in_range(go_markers, check_start, check_end)
-            )
-
-            if has_boundary:
-                hud_merged.append((start_idx, end_idx))
-                continue
-
-            if gap_size <= max_gap_frames:
-                hud_merged[-1] = (prev_start, end_idx)
-                continue
-
-        hud_merged.append((start_idx, end_idx))
-
-    # COMBINE: Use marker-based games as primary, fill in with HUD-based
-    # If we have good GO!/GAME! markers, trust them
-    if len(go_markers) >= 2 and len(game_markers) >= 1:
-        # Use marker-based approach
-        merged_segments = marker_based_games
-        logger.info("Using marker-based game detection")
-    else:
-        # Fall back to HUD-based
-        merged_segments = hud_merged
-        logger.info("Using HUD-based game detection (insufficient markers)")
+    if not merged_segments:
+        # No game found from the markers: fall back to stretches of gameplay HUD.
+        merged_segments = _hud_segments(frame_types)
+        logger.info("Using HUD-based game detection (no game found from GO!/GAME! screens)")
 
     # Filter by minimum duration and create GameInfo objects
     game_number = 1
