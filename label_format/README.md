@@ -1,0 +1,134 @@
+# Label format 1
+
+The file format for labelled video, and the rules every tool that edits it must
+follow. Three tools read and write these files and cannot share code:
+
+| Tool | Language | Runs the cases with |
+|---|---|---|
+| `tools/scene_labeler.py` (desktop, edits in `tools/label_segments.py`) | Python | `tests/test_label_format.py` |
+| runitback-labeler (drafts labels with a model and an LLM) | Python | its own runner (not written yet) |
+| the web labeller (community labelling in a browser) | JavaScript | its own runner (not written yet) |
+
+So the rules are fixed here as **cases stored as data files** (`cases/`), and
+each tool runs all of them. A tool passes when every case passes. To change a
+rule, change or add a case here first, then every tool.
+
+## The file
+
+One JSON file per video. Times are seconds from the video's start, stored to 4
+decimals (0.1 ms), which identifies a frame exactly: frame = round(time × fps).
+
+```json
+{
+  "video_id": "XUkRx6CpL04",
+  "video_path": ".video_cache/XUkRx6CpL04.mp4",
+  "format": 1,
+  "role": "training",
+  "games": [
+    {
+      "game_number": 1,
+      "stage": "unknown",
+      "start_sec": 0.0,
+      "end_sec": 204.0,
+      "labels": [
+        {"start_sec": 0.0, "end_sec": 18.3667, "class": "non_gameplay", "source": "human"}
+      ]
+    }
+  ]
+}
+```
+
+- **File:** `video_id` (equals the file name, case included), `video_path`,
+  `games`. Optional: `format` (1; absent in legacy files), `role` (`training`
+  or `gold`), and the video it was labelled on, `fps`, `duration_sec`,
+  `resolution` ([width, height]).
+- **Game:** `game_number`, `start_sec`, `end_sec`, `labels`, and `stage`
+  (RunItBack's; `"unknown"` when not set). Games are contiguous and do not
+  overlap. A game's labels cover `[start_sec, end_sec)`.
+- **Segment:** `start_sec`, `end_sec`, `class`, covering `[start_sec, end_sec)`.
+  `source: "human"` marks a segment a person decided. Oldest files use
+  `scene_class` for `class`; read it, write `class`.
+- **Unknown fields are kept** at all three levels, through load and save, by
+  every tool. Drafts carry `needs_review`, `model_label`, `llm_label`,
+  `spot_check` and others on segments, and `status`, `bounds_confirmed`,
+  `produced_by` and others on games. A tool that drops them breaks the review
+  that comes after it.
+- **Proposed for the web labeller** (not yet used by any tool): on each game,
+  `mode` (`"youtube"` or `"local"`: times from the embedded player are
+  approximate) and `labelled_by` (a handle the person chose; never an email or
+  real name, since files are public).
+- No two segments of a game overlap. Gaps (unlabelled time) are allowed and are
+  not trained on. A segment may start up to 0.05s before its game's `start_sec`.
+
+## The edits
+
+Every edit takes a game's segment list and returns a new one, sorted by start,
+or is **refused** (nothing changes, and the tool says why). No edit leaves an
+overlap.
+
+| Edit | Case `op` | Rule |
+|---|---|---|
+| Label a span | `label` (`start`, `end`, `class`) | Replaces whatever covered the span. A segment crossing an edge is trimmed and keeps all its fields, `source` included. A longer segment is cut around it. Covering exactly one whole segment relabels that segment: `source` becomes `"human"`, every other field is kept. Covering several makes one new segment. |
+| Change a class | `set_class` (`at`, `class`) | `source` becomes `"human"`; every other field is kept. |
+| Cut | `cut` (`at`) | Two pieces, each keeping the class and every field, `source` unchanged. |
+| Move an edge | `move_edge` (`at`, `edge`: `start`/`end`, `to`) | The segment sharing that edge moves with it. Both become `source: "human"`. |
+| Delete | `delete` (`at`) | The time becomes unlabelled. |
+
+- `at` picks the segment covering that time: `start_sec <= at < end_sec`.
+- **Joining:** after `label` or `set_class`, the changed segment joins a
+  touching segment of the same class, but only if neither carries a field other
+  than `source: "human"`. A draft segment keeps its identity until reviewed.
+- **No edit changes** `needs_review` or `spot_check`.
+- **Refused:** an empty span; labelling time one segment already covers with
+  that class; changing a class to the same class; a cut not strictly inside the
+  segment; an edge move that would empty the neighbour or run into another
+  segment.
+
+## Cases
+
+`cases/edits/*.json`:
+
+```json
+{
+  "rule": "what the case checks, in one sentence",
+  "before": [segments],
+  "edit": {"op": "label", "start": 1.0, "end": 2.0, "class": "both_grounded"},
+  "after": [segments]
+}
+```
+
+A refused edit has `"refused": true` and no `after`.
+
+`cases/roundtrip/*.json`: `{"rule", "file", "saved"}`. Load `file`, save it, and
+compare with `saved`, or with `file` itself when `saved` is absent.
+
+**A runner** applies each case and compares the result with the expected value
+**structurally**: key order is ignored, and numbers are equal within 1e-6.
+After an edit it also checks that no two segments overlap.
+`tests/test_label_format.py` is the reference runner.
+
+## Schemas
+
+A general-purpose tool learns a project's classes from a schema file.
+`schemas/runitback.json` is RunItBack's, generated by
+`tools/make_label_schema.py` from `tools/label_segments.py` (class order,
+keys, colours) and `docs/SCENE_CLASSES.md` (definitions). Do not edit it by
+hand; the tests fail when it is out of date.
+
+- `schema_format` (1), `project`, `description`.
+- `group_name`: what a group of labels is called in the tool (`"game"`; the file
+  still calls the list `games`).
+- `classes`, in key order: `id` (the value of a segment's `class`), `key` (one
+  keyboard character), `color` (`#RRGGBB`), `definition` (Markdown).
+- `guide`: Markdown shown beside the definitions: terms, and how to choose a
+  class when several apply.
+
+## Not covered yet
+
+- Checks on import into RunItBack, which will get cases here: a class outside
+  the schema is refused; a gold file is never imported as training; a gold game
+  counts as labelled only with at most 2.0s unlabelled; `video_id` equals the
+  file name; `fps`, `duration_sec` and `resolution` must match RunItBack's
+  copy of the video.
+- Comparing two label files (agreement between labellers): the method is in
+  `docs/DEVELOPMENT.md` ("Comparing two label files"), with one pinned case.

@@ -41,7 +41,8 @@ are in docs/ARCHITECTURE.md.
 | `runitback/cv/ui_detector.py` | HUD regions, GO!/GAME! detection, frame types |
 | `runitback/cv/scene_classifier.py` | Scene classification (ConvNeXt-Tiny, ONNX) |
 | `runitback/cv/character_detector.py`, `llm_detector.py` | Characters: Gemini, or template matching without a key |
-| `tools/` | Labelling (`scene_labeler.py`; edits and the label-file format in `label_segments.py`; a video's detected games, unlabelled, from `make_label_skeleton.py`), model build in one command (`build_scene_model.py`: splits via `extract_labeled_frames.py`, training via `train_scene_classifier.py`), benchmark (`test_stock_losses.py`) |
+| `tools/` | Labelling (`scene_labeler.py`; edits and the label-file format in `label_segments.py`; a video's detected games, unlabelled, from `make_label_skeleton.py`; the web labeller's schema from `make_label_schema.py`), model build in one command (`build_scene_model.py`: splits via `extract_labeled_frames.py`, training via `train_scene_classifier.py`), benchmark (`test_stock_losses.py`) |
+| `label_format/` | The label-file format all label tools share: rules in its README, cases as data files (run by `tests/test_label_format.py`), RunItBack's class schema |
 | `scripts/` | `check_docs.py`, git hooks, `fetch_model.sh` |
 
 ## Running things

@@ -42,6 +42,31 @@ SCENE_CLASSES = [
     "finishing_blow",  # added 2026-11-26: the final-stock red flash
 ]
 
+# Each class's key and colour in the label tools (scene_labeler.py, and the web
+# labeller through label_format/schemas/runitback.json).
+CLASS_KEYS = {
+    "non_gameplay": "0", "both_grounded": "1", "one_airborne": "2", "both_airborne": "3",
+    "one_offstage": "4", "both_offstage": "5", "one_on_ledge": "6", "both_on_ledge": "7",
+    "one_knocked_down": "8", "both_knocked_down": "9",
+    "respawning": "R", "pre_game": "P", "game_end": "X", "finishing_blow": "F",
+}
+CLASS_COLORS = {
+    "non_gameplay": "#9E9E9E",       # grey: not gameplay
+    "both_grounded": "#4CAF50",      # green
+    "one_airborne": "#2196F3",       # blue
+    "both_airborne": "#00BCD4",      # cyan
+    "one_offstage": "#FF9800",       # orange
+    "both_offstage": "#FF5722",      # deep orange
+    "one_on_ledge": "#9C27B0",       # purple
+    "both_on_ledge": "#E91E63",      # pink
+    "one_knocked_down": "#795548",   # brown
+    "both_knocked_down": "#607D8B",  # blue grey
+    "respawning": "#FFEB3B",         # yellow: respawn platform
+    "pre_game": "#CFD8DC",           # pale blue-grey: before GO!
+    "game_end": "#3F51B5",           # indigo: GAME!/TIME! screen
+    "finishing_blow": "#B71C1C",     # dark red: the red flash
+}
+
 # Training videos' labels, and gold videos' labels. A gold video is test data
 # only: one game hand-labelled blind, never trained on (plan step 4). Keeping
 # the two in separate folders means training, which reads raw_labels, never
