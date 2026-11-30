@@ -8,6 +8,27 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 30, 2026 - Label Format Contract and Schema for the Web Labeller
+
+**Session Goal:** the RunItBack side of the web labeller, before its repo starts: the label format's rules as shared cases, and a schema telling a general-purpose tool RunItBack's classes.
+
+**Changes:**
+- `label_format/README.md` (new) - label format 1: the file's fields, the edits and their rules, how a runner reads the cases, and the schema's fields. It proposes two game fields for the web labeller, `mode` and `labelled_by`.
+- `label_format/cases/` (new) - 23 edit cases and 5 round-trip cases as JSON. Each states its rule, and the expected results were written by hand from the plan's rules rather than generated from the code. They cover: create, overwrite trim and cut-around, overwriting one whole segment keeps its fields, widening, several whole segments, joining only plain segments, class change, cut, edge moves, delete, refusals, frame times, unknown fields at all three levels, legacy 0.1s files, the `scene_class` key, a segment before its game, and gaps.
+- `tests/test_label_format.py` (new) - the reference runner: applies each case to `tools/label_segments.py` and compares structurally (key order ignored, numbers within 1e-6). All 28 pass. A deliberately wrong expectation was checked to fail.
+- `tools/make_label_schema.py` (new) - writes `label_format/schemas/runitback.json`: the 14 classes in key order with key, colour and definition (from `docs/SCENE_CLASSES.md`), plus the guide sections. `--check` fails when the file is stale, and the tests run it, so a definition edit without regenerating fails.
+- `tools/label_segments.py`, `tools/scene_labeler.py` - the class keys and colours moved into `label_segments.py` (no Qt), so the desktop tool and the schema share one copy. `scene_labeler.py` builds its tables from them; nothing visible changes.
+- `CLAUDE.md`, `docs/ARCHITECTURE.md` - the label format and the schema tool added.
+
+**Results:**
+- `.venv/bin/python -m pytest -m "not slow"`: all pass, including the desktop labeller's key-press tests.
+
+**Left Open:**
+- Cases for RunItBack's import checks (class outside the schema, gold coverage, `video_id` equals the file name, video properties) and for comparing two label files.
+- runitback-labeler and the web labeller do not run the cases yet.
+
+---
+
 ### November 30, 2026 - Game Bounds Shared and Fixed; Label Skeletons (ISSUE-022, ISSUE-023)
 
 **Session Goal:** plan steps 6 and 7: game bounds that the label skeleton can share with `analyze`, and the skeleton itself.
@@ -1550,7 +1571,9 @@ labelled by two people and the owner settles the differences.
 **Label format 1 is a published contract.** The web labeller, `scene_labeler.py`
 and runitback-labeler all read and write it, and none can import another's code,
 so the rules are fixed by **shared test cases stored as data files** (input
-file, edit, expected file) that each side runs:
+file, edit, expected file) that each side runs. *(Started 2026-11-30 in
+`label_format/`: the editing rules and round trips, and RunItBack's schema. The
+import checks below and the comparison method are not cases yet.)*
 - `format` at the top level. Unknown fields survive load and save at all three
   levels: segment, game (`produced_by`, `status`, bounds fields) and file
   (`role`, `format`), so a later review mode cannot lose draft fields.

@@ -1,0 +1,132 @@
+#!/usr/bin/env python3
+"""Write RunItBack's label schema for the web labeller: label_format/schemas/runitback.json.
+
+The schema tells a general-purpose labelling tool what to label: the classes in
+key order, each one's key, colour and definition, and a short guide. It is made
+from the sources the desktop tool already uses, so the two cannot drift apart:
+- class order, keys and colours: tools/label_segments.py
+- definitions and the guide: docs/SCENE_CLASSES.md
+
+Usage:
+    .venv/bin/python tools/make_label_schema.py           # write the schema
+    .venv/bin/python tools/make_label_schema.py --check   # exit 1 if it is out of date
+
+tests/test_label_format.py runs the check, so editing a definition without
+regenerating the schema fails the tests.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import re
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from label_segments import CLASS_COLORS, CLASS_KEYS, SCENE_CLASSES  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
+DEFINITIONS = ROOT / "docs" / "SCENE_CLASSES.md"
+SCHEMA_PATH = ROOT / "label_format" / "schemas" / "runitback.json"
+SCHEMA_FORMAT = 1
+# Sections of SCENE_CLASSES.md shown as the labelling guide, in this order.
+GUIDE_SECTIONS = ("Terms", "How a frame is classified")
+_CLASS_LINE = re.compile(r"^\*\*(\w+)\*\* - ")
+
+
+def _sections(text: str) -> dict[str, str]:
+    """The body of each `## ` section, by heading."""
+    sections, heading, body = {}, None, []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            if heading is not None:
+                sections[heading] = "\n".join(body).strip()
+            heading, body = line[3:].strip(), []
+        elif heading is not None:
+            body.append(line)
+    if heading is not None:
+        sections[heading] = "\n".join(body).strip()
+    return sections
+
+
+def parse_definitions(text: str) -> tuple[dict[str, str], str]:
+    """({class: definition}, guide) from SCENE_CLASSES.md.
+
+    A definition starts at a line `**class** - ` and runs to the next such line
+    or the end of its section. A closing paragraph starting "Order of checks"
+    is guide text, not part of the last definition.
+    """
+    sections = _sections(text)
+    definitions: dict[str, str] = {}
+    trailing: list[str] = []
+    for heading, body in sections.items():
+        if not heading.lower().startswith(("classes", "whole-screen classes")):
+            continue
+        current, lines = None, []
+        for line in body.splitlines():
+            match = _CLASS_LINE.match(line)
+            if match:
+                if current:
+                    definitions[current] = "\n".join(lines).strip()
+                current, lines = match.group(1), [line[match.end():]]
+            elif current:
+                if line.startswith("Order of checks"):
+                    definitions[current] = "\n".join(lines).strip()
+                    current = None
+                    trailing.append(line)
+                else:
+                    lines.append(line)
+            elif trailing:
+                trailing.append(line)
+        if current:
+            definitions[current] = "\n".join(lines).strip()
+    guide = [f"## {h}\n\n{sections[h]}" for h in GUIDE_SECTIONS if h in sections]
+    if trailing:
+        guide.append("\n".join(trailing).strip())
+    return definitions, "\n\n".join(guide)
+
+
+def build_schema(definitions_text: str) -> dict:
+    definitions, guide = parse_definitions(definitions_text)
+    missing = [c for c in SCENE_CLASSES if c not in definitions]
+    extra = [c for c in definitions if c not in SCENE_CLASSES]
+    if missing or extra:
+        raise ValueError(f"docs/SCENE_CLASSES.md does not match label_segments.SCENE_CLASSES: "
+                         f"missing {missing}, unknown {extra}")
+    return {
+        "schema_format": SCHEMA_FORMAT,
+        "project": "RunItBack",
+        "description": "Scene classes of Super Smash Bros. Ultimate gameplay, labelled per game of a set.",
+        "group_name": "game",
+        "generated_from": ["tools/label_segments.py", "docs/SCENE_CLASSES.md"],
+        "classes": [
+            {"id": c, "key": CLASS_KEYS[c], "color": CLASS_COLORS[c], "definition": definitions[c]}
+            for c in SCENE_CLASSES
+        ],
+        "guide": guide,
+    }
+
+
+def render(schema: dict) -> str:
+    return json.dumps(schema, indent=2, ensure_ascii=False) + "\n"
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Write RunItBack's label schema for the web labeller")
+    parser.add_argument("--check", action="store_true", help="Exit 1 if the schema file is out of date")
+    args = parser.parse_args()
+    text = render(build_schema(DEFINITIONS.read_text()))
+    if args.check:
+        if not SCHEMA_PATH.exists() or SCHEMA_PATH.read_text() != text:
+            sys.exit(f"{SCHEMA_PATH.relative_to(ROOT)} is out of date: run tools/make_label_schema.py")
+        print(f"{SCHEMA_PATH.relative_to(ROOT)} is up to date")
+        return
+    SCHEMA_PATH.parent.mkdir(parents=True, exist_ok=True)
+    SCHEMA_PATH.write_text(text)
+    print(f"Wrote {SCHEMA_PATH.relative_to(ROOT)}")
+
+
+if __name__ == "__main__":
+    main()

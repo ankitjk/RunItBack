@@ -138,8 +138,11 @@ from PyQt5.QtWidgets import (
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from label_segments import CLASS_COLORS as LABEL_COLORS  # noqa: E402
 from label_segments import (  # noqa: E402
+    CLASS_KEYS,
     GOLD_LABELS_DIR,
+    SCENE_CLASSES,
     TRAINING_LABELS_DIR,
     EditError,
     GameLabels,
@@ -277,42 +280,13 @@ class SceneState(Enum):
     FINISHING_BLOW = "finishing_blow"  # The final-stock red flash
 
 
-SCENE_LABELS = {
-    0: SceneState.NON_GAMEPLAY,
-    1: SceneState.BOTH_GROUNDED,
-    2: SceneState.ONE_AIRBORNE,
-    3: SceneState.BOTH_AIRBORNE,
-    4: SceneState.ONE_OFFSTAGE,
-    5: SceneState.BOTH_OFFSTAGE,
-    6: SceneState.ONE_ON_LEDGE,
-    7: SceneState.BOTH_ON_LEDGE,
-    8: SceneState.ONE_KNOCKED_DOWN,
-    9: SceneState.BOTH_KNOCKED_DOWN,
-    10: SceneState.RESPAWNING,
-    11: SceneState.PRE_GAME,
-    12: SceneState.GAME_END,
-    13: SceneState.FINISHING_BLOW,
-}
+# Keys and colours come from label_segments.py, shared with the schema file.
+SCENE_LABELS = {i: SceneState(c) for i, c in enumerate(SCENE_CLASSES)}
 
 # Letter keys for the classes past 9
-CLASS_LETTER_KEYS = {"R": 10, "P": 11, "X": 12, "F": 13}
+CLASS_LETTER_KEYS = {CLASS_KEYS[c]: i for i, c in enumerate(SCENE_CLASSES) if not CLASS_KEYS[c].isdigit()}
 
-SCENE_COLORS = {
-    SceneState.NON_GAMEPLAY: "#9E9E9E",       # Grey - not gameplay
-    SceneState.BOTH_GROUNDED: "#4CAF50",      # Green
-    SceneState.ONE_AIRBORNE: "#2196F3",       # Blue
-    SceneState.BOTH_AIRBORNE: "#00BCD4",      # Cyan
-    SceneState.ONE_OFFSTAGE: "#FF9800",       # Orange
-    SceneState.BOTH_OFFSTAGE: "#FF5722",      # Deep Orange
-    SceneState.ONE_ON_LEDGE: "#9C27B0",       # Purple
-    SceneState.BOTH_ON_LEDGE: "#E91E63",      # Pink
-    SceneState.ONE_KNOCKED_DOWN: "#795548",   # Brown
-    SceneState.BOTH_KNOCKED_DOWN: "#607D8B",  # Blue Grey
-    SceneState.RESPAWNING: "#FFEB3B",         # Yellow - respawn platform
-    SceneState.PRE_GAME: "#CFD8DC",           # Pale blue-grey - before GO!
-    SceneState.GAME_END: "#3F51B5",           # Indigo - GAME!/TIME! screen
-    SceneState.FINISHING_BLOW: "#B71C1C",     # Dark red - the red flash
-}
+SCENE_COLORS = {SceneState(c): color for c, color in LABEL_COLORS.items()}
 
 STAGES = [
     "small_battlefield",
