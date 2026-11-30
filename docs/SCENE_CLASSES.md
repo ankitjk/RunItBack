@@ -4,16 +4,13 @@ The definitions of the scene classifier's classes, used when labelling with
 `tools/scene_labeler.py`. This is the master copy; `runitback-labeler` keeps a
 copy for its LLM prompt. Change it here first.
 
-Written 2026-11-24 from the project owner's labelling conventions. Labels made
-before then (`XUkRx6CpL04`) may not follow every rule exactly - in particular,
-zoomed finishing blows were labelled as the state before the zoom. Its GAME!
-screens were relabelled from `non_gameplay` to `respawning` on 2026-11-25.
+Written 2026-11-24 from the project owner's labelling conventions.
 
 **2026-11-26: three classes added** (`pre_game`, `game_end`, `finishing_blow`;
 14 in all). The label tool (keys P, X, F) and training support them since
-2026-11-27; inference does not yet. `XUkRx6CpL04` is not yet relabelled: its
-entrances are still `non_gameplay`, its GAME! screens `respawning`, and its
-finishing blows the state before the zoom.
+2026-11-27. The deployed model is still the old 7-class one, so analysis does
+not output them yet. `XUkRx6CpL04`, labelled before these rules, was relabelled
+with the new classes on 2026-11-29, frame-exact.
 
 ## Terms
 

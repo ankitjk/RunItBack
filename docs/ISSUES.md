@@ -15,7 +15,7 @@ with the `/issues` skill.
 - Planned features (edgeguard detection, Slippi, etc.) are not issues - they live
   under "Future Improvements" in `docs/DEVELOPMENT.md`.
 
-**Next ID:** ISSUE-028
+**Next ID:** ISSUE-029
 
 Severity: **High** = causes wrong results on real videos. **Medium** = blocks
 measuring or improving accuracy. **Low** = tooling, docs, or performance.
@@ -203,6 +203,15 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
 - **What happens:** `read_damage_batch_parallel` exists but is not used because
   process-pool overhead outweighed the gain. A benchmark run takes ~20 min per video.
 - **Where:** `runitback/cv/ocr.py:319`
+
+### ISSUE-028: Label tool writes the last game's end time unrounded
+- **Area:** Labelling tool - **Found:** 2026-11-29, checking the first gold file
+- **What happens:** a new game's `end_sec` is set to the player's raw duration,
+  not to a frame time rounded to 4 decimals like every other time in a label file.
+- **Evidence:** `gold_labels/g5T1i-l9rrY.json` game 2 has `"end_sec": 560.8333333333334`.
+  It is frame 33650 at 60 fps, so only the rounding is wrong.
+- **Where:** `tools/scene_labeler.py:1196`, `tools/scene_labeler.py:1580`
+- **Suggested fix:** round with `frame_time` from `tools/label_segments.py`.
 
 ---
 
