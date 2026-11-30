@@ -1,0 +1,2002 @@
+{
+  "video_id": "g5T1i-l9rrY",
+  "video_path": ".video_cache/g5T1i-l9rrY.mp4",
+  "games": [
+    {
+      "game_number": 1,
+      "stage": "unknown",
+      "start_sec": 0.0,
+      "end_sec": 184.3833,
+      "labels": [
+        {
+          "start_sec": 0.0,
+          "end_sec": 0.0667,
+          "class": "pre_game",
+          "source": "human"
+        },
+        {
+          "start_sec": 0.0667,
+          "end_sec": 0.25,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 0.25,
+          "end_sec": 0.4,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 0.4,
+          "end_sec": 0.4667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 0.4667,
+          "end_sec": 1.1333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 1.1333,
+          "end_sec": 1.5,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 1.5,
+          "end_sec": 1.5167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 1.5167,
+          "end_sec": 1.8667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 1.8667,
+          "end_sec": 1.9,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 1.9,
+          "end_sec": 2.0833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 2.0833,
+          "end_sec": 2.4167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 2.4167,
+          "end_sec": 2.4667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 2.4667,
+          "end_sec": 2.6833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 2.6833,
+          "end_sec": 2.9,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 2.9,
+          "end_sec": 3.4833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 3.4833,
+          "end_sec": 3.8333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 3.8333,
+          "end_sec": 5.5667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 5.5667,
+          "end_sec": 5.9333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 5.9333,
+          "end_sec": 6.0167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 6.0167,
+          "end_sec": 6.25,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 6.25,
+          "end_sec": 6.7667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 6.7667,
+          "end_sec": 7.05,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 7.05,
+          "end_sec": 7.15,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 7.15,
+          "end_sec": 7.25,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 7.25,
+          "end_sec": 7.65,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 7.65,
+          "end_sec": 7.8,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 7.8,
+          "end_sec": 8.2667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 8.2667,
+          "end_sec": 8.4833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 8.4833,
+          "end_sec": 8.6667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 8.6667,
+          "end_sec": 8.9167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 8.9167,
+          "end_sec": 9.0167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 9.0167,
+          "end_sec": 9.4667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 9.4667,
+          "end_sec": 9.5667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 9.5667,
+          "end_sec": 9.9667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 9.9667,
+          "end_sec": 10.1667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 10.1667,
+          "end_sec": 10.5,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 10.5,
+          "end_sec": 11.9333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 11.9333,
+          "end_sec": 12.3333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 12.3333,
+          "end_sec": 12.4667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 12.4667,
+          "end_sec": 12.95,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 12.95,
+          "end_sec": 13.35,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 13.35,
+          "end_sec": 14.1167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 14.1167,
+          "end_sec": 14.95,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 14.95,
+          "end_sec": 15.2667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 15.2667,
+          "end_sec": 15.3667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 15.3667,
+          "end_sec": 15.5333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 15.5333,
+          "end_sec": 15.8,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 15.8,
+          "end_sec": 16.1,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 16.1,
+          "end_sec": 16.3,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 16.3,
+          "end_sec": 16.4667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 16.4667,
+          "end_sec": 16.8167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 16.8167,
+          "end_sec": 17.3,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 17.3,
+          "end_sec": 17.45,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 17.45,
+          "end_sec": 17.65,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 17.65,
+          "end_sec": 18.3,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 18.3,
+          "end_sec": 18.4167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 18.4167,
+          "end_sec": 19.6167,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 19.6167,
+          "end_sec": 20.1333,
+          "class": "one_on_ledge",
+          "source": "human"
+        },
+        {
+          "start_sec": 20.1333,
+          "end_sec": 20.5,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 20.5,
+          "end_sec": 21.3333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 21.3333,
+          "end_sec": 22.1833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 22.1833,
+          "end_sec": 22.95,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 22.95,
+          "end_sec": 23.3667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 23.3667,
+          "end_sec": 23.45,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 23.45,
+          "end_sec": 23.5333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 23.5333,
+          "end_sec": 24.4333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 24.4333,
+          "end_sec": 25.6167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 25.6167,
+          "end_sec": 25.6667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 25.6667,
+          "end_sec": 26.2167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 26.2167,
+          "end_sec": 26.3167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 26.3167,
+          "end_sec": 26.5667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 26.5667,
+          "end_sec": 27.15,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 27.15,
+          "end_sec": 27.3667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 27.3667,
+          "end_sec": 28.1,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 28.1,
+          "end_sec": 28.3,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 28.3,
+          "end_sec": 29.3167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 29.3167,
+          "end_sec": 29.45,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 29.45,
+          "end_sec": 31.1833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 31.1833,
+          "end_sec": 31.6333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 31.6333,
+          "end_sec": 31.6833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 31.6833,
+          "end_sec": 32.0167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 32.0167,
+          "end_sec": 32.2833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 32.2833,
+          "end_sec": 32.6,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 32.6,
+          "end_sec": 33.45,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 33.45,
+          "end_sec": 33.4667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 33.4667,
+          "end_sec": 34.5167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 34.5167,
+          "end_sec": 35.0,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 35.0,
+          "end_sec": 35.5833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 35.5833,
+          "end_sec": 35.9,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 35.9,
+          "end_sec": 37.7167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 37.7167,
+          "end_sec": 37.7833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 37.7833,
+          "end_sec": 40.0667,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 40.0667,
+          "end_sec": 40.8667,
+          "class": "one_on_ledge",
+          "source": "human"
+        },
+        {
+          "start_sec": 40.8667,
+          "end_sec": 40.95,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 40.95,
+          "end_sec": 41.0667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 41.0667,
+          "end_sec": 41.5667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 41.5667,
+          "end_sec": 41.9833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 41.9833,
+          "end_sec": 42.7833,
+          "class": "one_knocked_down",
+          "source": "human"
+        },
+        {
+          "start_sec": 42.7833,
+          "end_sec": 43.4,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 43.4,
+          "end_sec": 43.5833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 43.5833,
+          "end_sec": 43.8833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 43.8833,
+          "end_sec": 44.0333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 44.0333,
+          "end_sec": 44.1,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 44.1,
+          "end_sec": 44.2167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 44.2167,
+          "end_sec": 44.6,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 44.6,
+          "end_sec": 45.3,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 45.3,
+          "end_sec": 45.6667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 45.6667,
+          "end_sec": 46.2333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 46.2333,
+          "end_sec": 46.35,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 46.35,
+          "end_sec": 46.8833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 46.8833,
+          "end_sec": 47.7167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 47.7167,
+          "end_sec": 47.8333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 47.8333,
+          "end_sec": 48.55,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 48.55,
+          "end_sec": 48.5667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 48.5667,
+          "end_sec": 49.35,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 49.35,
+          "end_sec": 49.45,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 49.45,
+          "end_sec": 50.3333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 50.3333,
+          "end_sec": 50.65,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 50.65,
+          "end_sec": 50.95,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 50.95,
+          "end_sec": 51.2,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 51.2,
+          "end_sec": 52.2667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 52.2667,
+          "end_sec": 52.3833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 52.3833,
+          "end_sec": 52.5667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 52.5667,
+          "end_sec": 52.95,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 52.95,
+          "end_sec": 53.6833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 53.6833,
+          "end_sec": 54.55,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 54.55,
+          "end_sec": 55.2,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 55.2,
+          "end_sec": 58.4167,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 58.4167,
+          "end_sec": 58.8,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 58.8,
+          "end_sec": 59.1833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 59.1833,
+          "end_sec": 59.5667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 59.5667,
+          "end_sec": 59.75,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 59.75,
+          "end_sec": 60.25,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 60.25,
+          "end_sec": 60.35,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 60.35,
+          "end_sec": 60.8833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 60.8833,
+          "end_sec": 60.9167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 60.9167,
+          "end_sec": 61.1,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 61.1,
+          "end_sec": 61.4833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 61.4833,
+          "end_sec": 62.2833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 62.2833,
+          "end_sec": 62.8833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 62.8833,
+          "end_sec": 62.9333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 62.9333,
+          "end_sec": 62.9667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 62.9667,
+          "end_sec": 64.6,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 64.6,
+          "end_sec": 65.3667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 65.3667,
+          "end_sec": 65.7,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 65.7,
+          "end_sec": 66.0167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 66.0167,
+          "end_sec": 67.6333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 67.6333,
+          "end_sec": 67.65,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 67.65,
+          "end_sec": 67.8833,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 67.8833,
+          "end_sec": 69.9333,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 69.9333,
+          "end_sec": 70.1333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 70.1333,
+          "end_sec": 70.25,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 70.25,
+          "end_sec": 70.4833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 70.4833,
+          "end_sec": 70.6333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 70.6333,
+          "end_sec": 70.7667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 70.7667,
+          "end_sec": 71.0167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 71.0167,
+          "end_sec": 71.7333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 71.7333,
+          "end_sec": 72.05,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 72.05,
+          "end_sec": 72.2,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 72.2,
+          "end_sec": 72.3833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 72.3833,
+          "end_sec": 72.5167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 72.5167,
+          "end_sec": 72.9,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 72.9,
+          "end_sec": 72.9167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 72.9167,
+          "end_sec": 73.6167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 73.6167,
+          "end_sec": 74.3667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 74.3667,
+          "end_sec": 75.5,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 75.5,
+          "end_sec": 75.75,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 75.75,
+          "end_sec": 76.2333,
+          "class": "one_knocked_down",
+          "source": "human"
+        },
+        {
+          "start_sec": 76.2333,
+          "end_sec": 77.05,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 77.05,
+          "end_sec": 77.65,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 77.65,
+          "end_sec": 77.75,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 77.75,
+          "end_sec": 78.3333,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 78.3333,
+          "end_sec": 78.5,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 78.5,
+          "end_sec": 79.05,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 79.05,
+          "end_sec": 79.1,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 79.1,
+          "end_sec": 79.2333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 79.2333,
+          "end_sec": 79.4333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 79.4333,
+          "end_sec": 81.0167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 81.0167,
+          "end_sec": 81.4333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 81.4333,
+          "end_sec": 82.1667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 82.1667,
+          "end_sec": 83.3667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 83.3667,
+          "end_sec": 83.6167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 83.6167,
+          "end_sec": 83.8667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 83.8667,
+          "end_sec": 84.05,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 84.05,
+          "end_sec": 84.25,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 84.25,
+          "end_sec": 84.6333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 84.6333,
+          "end_sec": 84.8,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 84.8,
+          "end_sec": 85.1167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 85.1167,
+          "end_sec": 85.2167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 85.2167,
+          "end_sec": 85.3667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 85.3667,
+          "end_sec": 85.65,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 85.65,
+          "end_sec": 87.5,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 87.5,
+          "end_sec": 87.9,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 87.9,
+          "end_sec": 88.2167,
+          "class": "one_knocked_down",
+          "source": "human"
+        },
+        {
+          "start_sec": 88.2167,
+          "end_sec": 88.2667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 88.2667,
+          "end_sec": 88.65,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 88.65,
+          "end_sec": 90.2667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 90.2667,
+          "end_sec": 90.7667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 90.7667,
+          "end_sec": 91.1167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 91.1167,
+          "end_sec": 91.3167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 91.3167,
+          "end_sec": 91.5833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 91.5833,
+          "end_sec": 91.8167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 91.8167,
+          "end_sec": 92.45,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 92.45,
+          "end_sec": 93.2,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 93.2,
+          "end_sec": 93.3,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 93.3,
+          "end_sec": 93.6833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 93.6833,
+          "end_sec": 94.05,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 94.05,
+          "end_sec": 95.1667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 95.1667,
+          "end_sec": 95.65,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 95.65,
+          "end_sec": 97.7833,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 97.7833,
+          "end_sec": 97.9333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 97.9333,
+          "end_sec": 98.3333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 98.3333,
+          "end_sec": 98.35,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 98.35,
+          "end_sec": 98.7333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 98.7333,
+          "end_sec": 98.9667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 98.9667,
+          "end_sec": 99.1333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 99.1333,
+          "end_sec": 99.3,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 99.3,
+          "end_sec": 99.4333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 99.4333,
+          "end_sec": 99.9,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 99.9,
+          "end_sec": 100.25,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 100.25,
+          "end_sec": 101.1,
+          "class": "both_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 101.1,
+          "end_sec": 102.6833,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 102.6833,
+          "end_sec": 104.7333,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 104.7333,
+          "end_sec": 105.7667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 105.7667,
+          "end_sec": 105.9,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 105.9,
+          "end_sec": 105.9667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 105.9667,
+          "end_sec": 106.3333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 106.3333,
+          "end_sec": 106.4667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 106.4667,
+          "end_sec": 106.85,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 106.85,
+          "end_sec": 107.2667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 107.2667,
+          "end_sec": 108.8167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 108.8167,
+          "end_sec": 108.9333,
+          "class": "one_knocked_down",
+          "source": "human"
+        },
+        {
+          "start_sec": 108.9333,
+          "end_sec": 109.0833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 109.0833,
+          "end_sec": 109.6667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 109.6667,
+          "end_sec": 109.7,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 109.7,
+          "end_sec": 110.6167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 110.6167,
+          "end_sec": 111.05,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 111.05,
+          "end_sec": 111.9667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 111.9667,
+          "end_sec": 112.3667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 112.3667,
+          "end_sec": 113.1,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 113.1,
+          "end_sec": 113.3167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 113.3167,
+          "end_sec": 113.7333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 113.7333,
+          "end_sec": 114.1333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 114.1333,
+          "end_sec": 114.3333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 114.3333,
+          "end_sec": 114.8333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 114.8333,
+          "end_sec": 115.0667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 115.0667,
+          "end_sec": 115.4833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 115.4833,
+          "end_sec": 115.8,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 115.8,
+          "end_sec": 115.8167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 115.8167,
+          "end_sec": 116.1833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 116.1833,
+          "end_sec": 116.4333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 116.4333,
+          "end_sec": 116.7667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 116.7667,
+          "end_sec": 116.9167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 116.9167,
+          "end_sec": 118.5,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 118.5,
+          "end_sec": 119.4833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 119.4833,
+          "end_sec": 120.4667,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 120.4667,
+          "end_sec": 120.7333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 120.7333,
+          "end_sec": 121.0,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 121.0,
+          "end_sec": 121.2333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 121.2333,
+          "end_sec": 121.8833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 121.8833,
+          "end_sec": 122.2833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 122.2833,
+          "end_sec": 122.5167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 122.5167,
+          "end_sec": 123.0833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 123.0833,
+          "end_sec": 124.8167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 124.8167,
+          "end_sec": 124.9833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 124.9833,
+          "end_sec": 125.4833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 125.4833,
+          "end_sec": 125.5667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 125.5667,
+          "end_sec": 125.9667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 125.9667,
+          "end_sec": 126.3167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 126.3167,
+          "end_sec": 126.35,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 126.35,
+          "end_sec": 126.7,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 126.7,
+          "end_sec": 127.2333,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 127.2333,
+          "end_sec": 127.6833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 127.6833,
+          "end_sec": 128.0833,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 128.0833,
+          "end_sec": 128.2833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 128.2833,
+          "end_sec": 128.85,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 128.85,
+          "end_sec": 129.35,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 129.35,
+          "end_sec": 129.7167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 129.7167,
+          "end_sec": 129.85,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 129.85,
+          "end_sec": 132.1333,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 132.1333,
+          "end_sec": 133.2167,
+          "class": "one_on_ledge",
+          "source": "human"
+        },
+        {
+          "start_sec": 133.2167,
+          "end_sec": 133.7333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 133.7333,
+          "end_sec": 133.95,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 133.95,
+          "end_sec": 134.45,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 134.45,
+          "end_sec": 136.4333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 136.4333,
+          "end_sec": 136.7,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 136.7,
+          "end_sec": 138.6,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 138.6,
+          "end_sec": 139.75,
+          "class": "one_on_ledge",
+          "source": "human"
+        },
+        {
+          "start_sec": 139.75,
+          "end_sec": 140.4167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 140.4167,
+          "end_sec": 140.4333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 140.4333,
+          "end_sec": 140.8833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 140.8833,
+          "end_sec": 141.15,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 141.15,
+          "end_sec": 141.95,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 141.95,
+          "end_sec": 142.15,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 142.15,
+          "end_sec": 142.2,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 142.2,
+          "end_sec": 143.8667,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 143.8667,
+          "end_sec": 144.2667,
+          "class": "both_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 144.2667,
+          "end_sec": 145.3167,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 145.3167,
+          "end_sec": 145.6333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 145.6333,
+          "end_sec": 147.0333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 147.0333,
+          "end_sec": 147.5,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 147.5,
+          "end_sec": 148.1,
+          "class": "one_knocked_down",
+          "source": "human"
+        },
+        {
+          "start_sec": 148.1,
+          "end_sec": 148.4,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 148.4,
+          "end_sec": 148.95,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 148.95,
+          "end_sec": 149.2,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 149.2,
+          "end_sec": 149.5167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 149.5167,
+          "end_sec": 150.05,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 150.05,
+          "end_sec": 150.5833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 150.5833,
+          "end_sec": 151.2167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 151.2167,
+          "end_sec": 151.3667,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 151.3667,
+          "end_sec": 151.6333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 151.6333,
+          "end_sec": 152.5167,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 152.5167,
+          "end_sec": 153.2333,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 153.2333,
+          "end_sec": 155.0,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 155.0,
+          "end_sec": 155.3833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 155.3833,
+          "end_sec": 156.4333,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 156.4333,
+          "end_sec": 157.0833,
+          "class": "one_on_ledge",
+          "source": "human"
+        },
+        {
+          "start_sec": 157.0833,
+          "end_sec": 157.45,
+          "class": "both_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 157.45,
+          "end_sec": 162.05,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 162.05,
+          "end_sec": 163.3167,
+          "class": "one_on_ledge",
+          "source": "human"
+        },
+        {
+          "start_sec": 163.3167,
+          "end_sec": 164.0333,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 164.0333,
+          "end_sec": 164.2833,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 164.2833,
+          "end_sec": 164.6167,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 164.6167,
+          "end_sec": 165.0667,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 165.0667,
+          "end_sec": 167.9833,
+          "class": "both_grounded",
+          "source": "human"
+        },
+        {
+          "start_sec": 167.9833,
+          "end_sec": 168.0167,
+          "class": "one_airborne",
+          "source": "human"
+        },
+        {
+          "start_sec": 168.0167,
+          "end_sec": 168.7167,
+          "class": "one_offstage",
+          "source": "human"
+        },
+        {
+          "start_sec": 168.7167,
+          "end_sec": 168.8,
+          "class": "respawning",
+          "source": "human"
+        },
+        {
+          "start_sec": 168.8,
+          "end_sec": 171.9333,
+          "class": "game_end",
+          "source": "human"
+        },
+        {
+          "start_sec": 171.9333,
+          "end_sec": 184.3833,
+          "class": "non_gameplay",
+          "source": "human"
+        }
+      ]
+    },
+    {
+      "game_number": 2,
+      "stage": "unknown",
+      "start_sec": 184.3833,
+      "end_sec": 560.8333333333334,
+      "labels": []
+    }
+  ],
+  "role": "gold"
+}

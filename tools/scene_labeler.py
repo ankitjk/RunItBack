@@ -214,9 +214,10 @@ class DownloadThread(QThread):
         try:
             self.progress.emit("Starting download...")
 
-            # Use yt-dlp to download
+            # Run yt-dlp from this Python's environment, so it is found when the
+            # venv is not activated (its yt-dlp script is not on PATH then).
             cmd = [
-                "yt-dlp",
+                sys.executable, "-m", "yt_dlp",
                 "-f", "bestvideo[height<=1080][ext=mp4]+bestaudio[ext=m4a]/best[height<=1080][ext=mp4]/best",
                 "-o", str(self.output_path),
                 "--merge-output-format", "mp4",
@@ -253,7 +254,7 @@ class DownloadThread(QThread):
             self.finished_download.emit(str(self.output_path))
 
         except FileNotFoundError:
-            self.error.emit("yt-dlp not found. Install with: pip install yt-dlp")
+            self.error.emit(f"Could not run yt-dlp with {sys.executable}; install it with: uv pip install --python {sys.executable} yt-dlp")
         except Exception as e:
             self.error.emit(str(e))
 

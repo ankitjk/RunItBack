@@ -87,6 +87,13 @@ Success was decided before the run: the two classes' predictions drop toward the
 **Left Open:**
 - ISSUE-027: softer class weights (square-root inverse frequency or a cap) are the next experiment. Restricting `pre_game` / `game_end` to before GO! and after GAME! at inference is a second option.
 
+**Minor:**
+- `tools/scene_labeler.py` - downloads run `sys.executable -m yt_dlp` instead of the bare `yt-dlp` command. Run with `.venv/bin/python` without the venv activated, the labeller reported "yt-dlp not found", although yt-dlp is installed in the venv: its script is not on PATH then. Found by the owner when starting the first gold video.
+- `data/scene_classifier/gold_labels/g5T1i-l9rrY.json` - the first gold game: game 1 (0-184.38s, 330 segments), hand-labelled frame-exact by the owner. Checked: no gaps or overlaps; GO!, the first GAME! frame and the start of the white wipe match the frames; no finishing blow (the final hit never tints the screen red or freezes). A one-frame gap at 69.9167s was closed as `respawning`. Game 2 is in the file but unlabelled; it is not gold. Its unrounded end time is ISSUE-028.
+- `data/scene_classifier/gold_labels/QgVHJs1CWU0.json` - the second gold game: game 1 (0-283.67s, 427 segments, 30 fps), hand-labelled frame-exact by the owner. Checked the same way, with no changes needed: the stage appears at 10.0s, GO! at 13.5667s, the finishing blow's red flash runs 268.3333-269.3667s, the first GAME! frame is 269.9667s and the hexagon wipe starts at 273.7s. Game 2 is in the file but unlabelled; it is not gold.
+- `docs/ISSUES.md` - ISSUE-028: the label tool saves a new game's end time unrounded.
+- `docs/SCENE_CLASSES.md` - dropped the notes saying `XUkRx6CpL04` is not yet relabelled and describing its old labels; it was relabelled frame-exact today. Also says plainly that analysis does not output the new classes because the deployed model is the old 7-class one.
+
 ---
 
 ### November 29, 2026 - XUkRx6CpL04 Relabelled with the New Classes (Step 3)
