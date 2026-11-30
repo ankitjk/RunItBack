@@ -341,11 +341,14 @@ def assign_game_splits(
     val_ratio: float = 0.15,
     val_gap_secs: float = DEFAULT_VAL_GAP_SECS,
     test_video: str | None = None,
+    no_test: bool = False,
 ) -> tuple[dict[str, list[FrameInfo]], dict]:
     """Split frames by game, so near-duplicate neighbouring frames never cross splits.
 
     - test: every frame of one held-out game, or of every game of one held-out
-      video (`test_video`). Evaluated once, after training.
+      video (`test_video`). Evaluated once, after training. With `no_test`,
+      nothing is held out: every game trains, and the model is scored on the
+      gold set instead (data/scene_classifier/gold_labels/, never trained on).
     - val: `val_ratio` of each remaining game's labeled time span, from its
       middle. Used to choose the checkpoint, so it must not be a test game. Not
       the end: `game_end` and `finishing_blow` only occur at a game's end, and
@@ -359,10 +362,16 @@ def assign_game_splits(
     """
     if test_game is not None and test_video is not None:
         raise ValueError("Hold out a game or a video, not both.")
+    if no_test and (test_game is not None or test_video is not None):
+        raise ValueError("--no-test holds out nothing; do not also name a test game or video.")
     groups = sorted({f.group for f in frames}, key=lambda g: (g.rsplit(":", 1)[0], int(g.rsplit(":", 1)[1])))
-    if len(groups) < 2:
+    if not groups:
+        raise ValueError("No labeled frames to split.")
+    if len(groups) < 2 and not no_test:
         raise ValueError(f"A game split needs at least 2 labeled games; found {len(groups)}.")
-    if test_video is not None:
+    if no_test:
+        test_keys: list[str] = []
+    elif test_video is not None:
         test_keys = resolve_test_video(groups, test_video)
     else:
         test_keys = [resolve_test_game(groups, test_game)]
@@ -390,7 +399,7 @@ def assign_game_splits(
 
     manifest = {
         "split_by": "game",
-        "held_out": "video" if test_video is not None else "game",
+        "held_out": "none" if no_test else "video" if test_video is not None else "game",
         "test_games": test_keys,
         "train_games": [g for g in groups if g not in test_keys],
         "val_blocks_sec": val_blocks,
@@ -437,6 +446,7 @@ def create_train_val_test_splits(
     val_gap_secs: float = DEFAULT_VAL_GAP_SECS,
     seed: int = 42,
     test_video: str | None = None,
+    no_test: bool = False,
 ) -> dict:
     """Copy extracted frames into splits_dir/{train,val,test}/<class>/.
 
@@ -447,8 +457,10 @@ def create_train_val_test_splits(
     """
     frames = collect_frames(frames_dir)
     if split_by == "game":
-        splits, manifest = assign_game_splits(frames, test_game, val_ratio, val_gap_secs, test_video)
+        splits, manifest = assign_game_splits(frames, test_game, val_ratio, val_gap_secs, test_video, no_test)
     elif split_by == "frame":
+        if no_test:
+            raise ValueError("--no-test needs the game split")
         splits, manifest = assign_frame_splits(frames, train_ratio, val_ratio, seed)
     else:
         raise ValueError(f"split_by must be 'game' or 'frame', not {split_by!r}")
@@ -479,7 +491,10 @@ def print_split_statistics(split_stats: dict, splits_dir: Path) -> None:
     print("\n" + "-" * 60)
     print(f"Split by {manifest['split_by']}")
     if manifest["split_by"] == "game":
-        print(f"  test (held-out {manifest['held_out']}): {', '.join(manifest['test_games'])}")
+        if manifest["test_games"]:
+            print(f"  test (held-out {manifest['held_out']}): {', '.join(manifest['test_games'])}")
+        else:
+            print("  test: none held out (--no-test); score this model on the gold set")
         print(f"  train/val:       {', '.join(manifest['train_games'])}")
         print(f"  dropped {manifest['dropped_gap_frames']} frames in the {manifest['val_gap_secs']}s gap before val")
     else:
@@ -609,6 +624,11 @@ def main():
         "--test-video",
         help="Hold out every game of this video as the test set (needs another labeled video)",
     )
+    held_out.add_argument(
+        "--no-test",
+        action="store_true",
+        help="Hold out nothing: train on every game and score on the gold set instead (game split only)",
+    )
     parser.add_argument(
         "--train-ratio",
         type=float,
@@ -646,6 +666,7 @@ def main():
             val_ratio=args.val_ratio,
             val_gap_secs=args.val_gap,
             test_video=args.test_video,
+            no_test=args.no_test,
         )
         print_split_statistics(split_stats, args.splits_dir)
         return
@@ -675,6 +696,7 @@ def main():
             val_ratio=args.val_ratio,
             val_gap_secs=args.val_gap,
             test_video=args.test_video,
+            no_test=args.no_test,
         )
 
     # Print statistics

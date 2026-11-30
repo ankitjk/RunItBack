@@ -182,15 +182,6 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
   process-pool overhead outweighed the gain. A benchmark run takes ~20 min per video.
 - **Where:** `runitback/cv/ocr.py:319`
 
-### ISSUE-028: Label tool writes the last game's end time unrounded
-- **Area:** Labelling tool - **Found:** 2026-11-29, checking the first gold file
-- **What happens:** a new game's `end_sec` is set to the player's raw duration,
-  not to a frame time rounded to 4 decimals like every other time in a label file.
-- **Evidence:** `gold_labels/g5T1i-l9rrY.json` game 2 has `"end_sec": 560.8333333333334`.
-  It is frame 33650 at 60 fps, so only the rounding is wrong.
-- **Where:** `tools/scene_labeler.py:1196`, `tools/scene_labeler.py:1580`
-- **Suggested fix:** round with `frame_time` from `tools/label_segments.py`.
-
 ---
 
 ## Fixed
@@ -198,6 +189,7 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
 One line per fixed issue, newest first:
 `- ISSUE-NNN: <title> (fixed YYYY-MM-DD, DEVELOPMENT.md <Month D, YYYY>)`
 
+- ISSUE-028: Label tool writes the last game's end time unrounded (fixed 2026-11-30, DEVELOPMENT.md November 30, 2026)
 - ISSUE-027: Rare classes are over-predicted; with the new classes it swamps gameplay (fixed 2026-11-29, DEVELOPMENT.md November 29, 2026)
 - ISSUE-026: The validation block is each game's end, so end-of-game classes are never trained (fixed 2026-11-29, DEVELOPMENT.md November 29, 2026)
 - ISSUE-017: Inference hardcodes the deployed model's 7 classes (fixed 2026-11-27, DEVELOPMENT.md November 27, 2026)
