@@ -7,21 +7,27 @@ and run.json (what was trained on and how). The deployed model,
 data/models/scene_classifier.onnx, is never touched: deploying a retrained model
 (copying its ONNX file and class_mapping.json there) is a separate decision.
 
+By default nothing is held out: the model trains on every labeled game and is
+compared with others on the gold set (data/scene_classifier/gold_labels/),
+which runitback-labeler scores. A held-out game did not predict gold scores:
+across three seeds of one recipe, game-3 test accuracy ran 37-55% while gold
+stayed at 47-52% (DEVELOPMENT.md, November 30, 2026).
+
 Usage:
-    .venv/bin/python tools/build_scene_model.py [--test-game 3 | --test-video VIDEO_ID | --no-test] [--name NAME]
+    .venv/bin/python tools/build_scene_model.py [--test-game 3 | --test-video VIDEO_ID] [--seed N] [--name NAME]
 
 Examples:
+    # Train on every labeled game (the default)
+    .venv/bin/python tools/build_scene_model.py
+
     # Hold out game 3 of the only labeled video
     .venv/bin/python tools/build_scene_model.py --test-game 3
 
     # Hold out a whole video (needs at least two labeled videos)
     .venv/bin/python tools/build_scene_model.py --test-video VIDEO_ID
 
-    # Train on every labeled game; score the model on the gold set afterwards
-    .venv/bin/python tools/build_scene_model.py --no-test
-
-    # Re-split and retrain on frames already extracted
-    .venv/bin/python tools/build_scene_model.py --test-game 3 --reuse-frames
+    # Re-split and retrain on frames already extracted, with a fixed seed
+    .venv/bin/python tools/build_scene_model.py --reuse-frames --seed 1
 """
 
 import argparse
@@ -80,7 +86,9 @@ def default_run_name(test_game: str | None, test_video: str | None, no_test: boo
 
 def build(args: argparse.Namespace) -> Path:
     """Run the whole build. Returns the run folder."""
-    run_dir = args.runs_dir / (args.name or default_run_name(args.test_game, args.test_video, args.no_test))
+    # Nothing is held out unless a test game or video is named.
+    no_test = args.no_test or (args.test_game is None and args.test_video is None)
+    run_dir = args.runs_dir / (args.name or default_run_name(args.test_game, args.test_video, no_test))
     if run_dir.exists():
         raise FileExistsError(f"{run_dir} already exists; choose another --name.")
     if (run_dir / tsc.DEPLOYED_MODEL.name).resolve() == tsc.DEPLOYED_MODEL.resolve():
@@ -113,7 +121,7 @@ def build(args: argparse.Namespace) -> Path:
         split_by="game",
         test_game=args.test_game,
         test_video=args.test_video,
-        no_test=args.no_test,
+        no_test=no_test,
         val_ratio=args.val_ratio,
         val_gap_secs=args.val_gap,
     )
@@ -169,7 +177,7 @@ def main() -> None:
     held_out.add_argument(
         "--test-game",
         help="Game to hold out as the test set: '3', or 'VIDEO_ID:3' when several videos are labeled. "
-        "Default: the last game",
+        "Default: hold out nothing",
     )
     held_out.add_argument(
         "--test-video",
@@ -178,7 +186,8 @@ def main() -> None:
     held_out.add_argument(
         "--no-test",
         action="store_true",
-        help="Hold out nothing: train on every labeled game and score the model on the gold set instead",
+        help="Hold out nothing (the default): train on every labeled game and score the model on the "
+        "gold set instead",
     )
     parser.add_argument("--name", help="Run folder name under --runs-dir. Default: date, time and held-out set")
     parser.add_argument("--runs-dir", type=Path, default=RUNS_DIR, help="Folder that holds run folders")

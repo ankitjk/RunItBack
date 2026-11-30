@@ -346,7 +346,7 @@ def _build_args(tmp_path: Path, frames_dir: Path, **overrides):
         labels_dir=tmp_path / "labels", frames_dir=frames_dir, splits_dir=tmp_path / "splits",
         reuse_frames=True, val_ratio=0.15, val_gap=5.0, keep_checkpoints=False,
         epochs=1, batch_size=2, lr=1e-4, weight_decay=0.05, label_smoothing=0.1, early_stopping=5,
-        no_pretrained=True, workers=0, min_class_frames=10, class_weighting="inverse",
+        no_pretrained=True, workers=0, min_class_frames=10, class_weighting="inverse", seed=None,
     )
     for key, value in overrides.items():
         setattr(args, key, value)
@@ -411,6 +411,23 @@ def test_build_with_no_test_trains_on_every_game_and_records_no_test_score(three
     assert bsm.default_run_name(None, None, no_test=True).endswith("_all-games")
 
 
+def test_build_holds_out_nothing_unless_a_test_game_is_named(three_games, tmp_path, monkeypatch):
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    bsm = _load_tool("build_scene_model")
+
+    def fake_train(data_dir, output_dir, **kwargs):
+        (output_dir / "scene_classifier.onnx").write_bytes(b"onnx")
+        return {"class_names": ["both_grounded"], "best_val_acc": 0.5, "best_epoch": 1, "epochs_run": 1,
+                "left_out_too_few_frames": {}, "device": "cpu", "minutes": 0.0, "test_metrics": None}
+
+    monkeypatch.setattr(bsm.tsc, "train_model", fake_train)
+    run_dir = bsm.build(_build_args(tmp_path, three_games, name=None))
+    run = json.loads((run_dir / "run.json").read_text())
+    assert run["split"]["held_out"] == "none" and len(run["split"]["train_games"]) == 3
+    assert run_dir.name.endswith("_all-games")
+
+
 def test_training_refuses_to_write_over_the_deployed_model(tmp_path, monkeypatch):
     pytest.importorskip("torch")
     pytest.importorskip("torchvision")
@@ -437,3 +454,44 @@ def test_square_root_weighting_softens_the_rare_class_weight():
     assert float(sqrt.sum()) == pytest.approx(2.0)   # normalised to the class count
     with pytest.raises(ValueError, match="Unknown class weighting"):
         tsc.compute_class_weights(_Dataset(), "flat")
+
+
+def test_a_seed_repeats_the_initial_weights_and_shuffle_order(tmp_path):
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    import torch
+
+    tsc = _load_tool("train_scene_classifier")
+
+    def start(seed):
+        tsc.seed_everything(seed)
+        model = tsc.create_model(3, pretrained=False)
+        head = next(p for n, p in model.named_parameters() if n.startswith("classifier")).detach().clone()
+        order = list(torch.utils.data.DataLoader(range(20), shuffle=True, batch_size=20))[0]
+        return head, order
+
+    head_a, order_a = start(7)
+    head_b, order_b = start(7)
+    head_c, order_c = start(8)
+    assert torch.equal(head_a, head_b) and torch.equal(order_a, order_b)
+    assert not torch.equal(head_a, head_c) or not torch.equal(order_a, order_c)
+
+
+def test_the_seed_is_passed_to_training_and_recorded(three_games, tmp_path, monkeypatch):
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    bsm = _load_tool("build_scene_model")
+    seen = {}
+
+    def fake_train(data_dir, output_dir, **kwargs):
+        seen.update(kwargs)
+        (output_dir / "scene_classifier.onnx").write_bytes(b"onnx")
+        return {"class_names": ["both_grounded"], "best_val_acc": 0.5, "best_epoch": 1, "epochs_run": 1,
+                "left_out_too_few_frames": {}, "device": "cpu", "minutes": 0.0, "test_metrics": None,
+                "seed": kwargs["seed"]}
+
+    monkeypatch.setattr(bsm.tsc, "train_model", fake_train)
+    run_dir = bsm.build(_build_args(tmp_path, three_games, no_test=True, seed=3))
+    run = json.loads((run_dir / "run.json").read_text())
+    assert seen["seed"] == 3
+    assert run["training"]["options"]["seed"] == 3 and run["training"]["seed"] == 3

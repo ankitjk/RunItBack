@@ -109,18 +109,25 @@ then
 `data/models/runs/<name>/` and records labels, split and results in `run.json`:
 - `extract_labeled_frames.py`: frames every 0.5s, 0.25s for rare classes. A
   video's earlier frames are replaced, so a label edit leaves nothing stale.
-  Splits **by game**: one held-out game, or every game of one held-out video
-  (`--test-video`), is the test set, or with `--no-test` nothing is held out
-  and the model is scored on the gold set instead; 15% from the middle of each
+  Splits **by game**. By default nothing is held out and the model is scored
+  on the gold set instead; with `--test-game` one game, or with `--test-video`
+  every game of one video, is a test set. 15% from the middle of each
   other game is validation, with a 5s gap on each side. The middle, not the end, so the
   end-of-game classes (`game_end`, `finishing_blow`) can be trained
   (ISSUE-026).
 - `train_scene_classifier.py`: drops classes with under 10 training frames,
   weights each class by the square root of its inverse frequency (plain
   inverse frequency made rare classes swamp gameplay, ISSUE-027;
-  `--class-weighting inverse` restores it), scores the test set once, writes `test_metrics.json` and `class_mapping.json`,
+  `--class-weighting inverse` restores it; `--seed` makes a run repeatable), scores the test set once, writes `test_metrics.json` and `class_mapping.json`,
   and exports ONNX that accepts any batch size, checked against PyTorch before
   the run ends.
+- **Comparing models:** on the gold set, scored by runitback-labeler (model
+  alone is free; with the LLM it is a paid run). Not on validation or a
+  held-out game, and not from one run per recipe: three seeds of one recipe
+  gave game-3 test accuracy of 37-55% and validation of 61-66%, neither
+  following the gold scores, which stayed within 47-55% for every run of both
+  recipes (DEVELOPMENT.md, November 30, 2026). Train two or three seeds before
+  calling one recipe better.
 - It never writes the deployed model's folder; deploying (copying a run's ONNX
   file and `class_mapping.json` there) is a separate decision.
 
