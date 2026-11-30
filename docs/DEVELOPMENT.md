@@ -48,7 +48,7 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - `tools/make_label_skeleton.py` - refuses a `--role` that contradicts the video's existing label file. runitback-labeler found `g5T1i-l9rrY` skeletoned as training while its hand labels are gold, which blocked gold scoring there. The skeleton was regenerated.
 - Tests: two in `tests/test_game_bounds.py` (a false GAME! before the real one; results-screen hits), one in `tests/test_label_skeleton.py`.
 - Result on 29 games (six benchmark sets, three local videos), against the first frame showing each marker: starts 0-0.5s after GO!, ends 0-1s after GAME!. Before: one end 6s early. The three local videos' bounds are unchanged.
-- The benchmark's expected times were rough (`7oPdiBsgSG0` was 6-11s off the frames). Replacing them and tightening `test_timestamp_accuracy` to 2s waits for the owner to confirm the frame-read times.
+- `tests/test_game_detection.py` - the benchmark's expected times were rough (`7oPdiBsgSG0` was 6-11s off the frames), so the test allowed 30s. They are replaced by `go_sec` and `game_sec`: the first 0.5s-grid frame showing each marker, read from frame strips and confirmed by the owner. The owner corrected one: `KfMZ9bQUbtk` game 1's GO! is 17.0s, as 16.5s shows "GO!" only on the stage's background screen. `test_timestamp_accuracy` now needs the exact game count, starts within 2s of GO!, and ends (less the 5s `analyze` keeps after GAME!) within 2s of GAME!. With the game-count test: 12 passed in 13.5 min. The old GAME! rule would fail it (`nmzdyQz6msI` game 5, 6s early).
 
 ---
 
@@ -1440,9 +1440,8 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
      shared function without character detection (`runitback/game_bounds.py`).
    - *(Done 2026-11-30.)* Fix ISSUE-022 (character select detected as GO!) and
      ISSUE-023 (a missed marker drops or merges a game).
-   - Tighten `test_timestamp_accuracy` from 30s to about 2s. Waits for the
-     measurement below: the test's expected times are whole seconds, "approximate
-     from detection", so they must be confirmed from frames first.
+   - *(Done 2026-11-30.)* Tighten `test_timestamp_accuracy` from 30s to 2s,
+     against GO!/GAME! times confirmed from frames.
    - Measure on more broadcasts: about 10 videos from different channels.
      Claude proposes each GO!/GAME! time with a thumbnail; the owner confirms.
    - Without that measurement, accuracy on new broadcasts is unknown: the one
