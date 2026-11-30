@@ -2,11 +2,62 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** November 29, 2026
+**Last Updated:** November 30, 2026
 
 ---
 
 ## Changelog
+
+### November 30, 2026 - A Model Trained on Every Game; First Gold Scores (ISSUE-028)
+
+**Session Goal:** step 5 of the labelling loop. Score scene models on the two gold games, the first measurement on videos the model has never seen.
+
+**Problem:**
+- Step 5 calls for a model trained on all of `XUkRx6CpL04`. `build_scene_model.py` always held out a game or a video, so no such model could be built.
+- ISSUE-028: the label tool saved a new game's end time unrounded (`560.8333333333334`), unlike every other stored time.
+
+**Changes:**
+- `tools/extract_labeled_frames.py`, `tools/build_scene_model.py` - `--no-test` holds nothing out. Every game trains, with its usual mid-game validation block, and the model is scored on the gold set instead. It cannot be combined with `--test-game` or `--test-video`, and needs the game split. It also works with a single labelled game. The manifest records `held_out: "none"` and empty `test_games`. The default run name ends in `all-games`.
+- `tools/train_scene_classifier.py` - the split message no longer fails on an empty `test_games` list.
+- `tools/scene_labeler.py` - the video duration, used as a new game's end time, is rounded with `frame_time`. Fixes ISSUE-028.
+- `tests/test_scene_splits.py` - tests for `--no-test`: every game trains and validates, nothing is tested, a single game works, a named test game is refused, and the build records no test score.
+- Plan, steps 3-5: the retrain and the gold games are marked done.
+
+**Results:**
+- Model run `2026-11-30_14class-all-games-sqrt` (sqrt weights; frames reused, labels unchanged, sha256 `488087708eed`):
+  - Training frames: 1282 train and 248 validation; 73 frames dropped in the gaps.
+  - The same 10 classes are trained. `finishing_blow` (9 frames), `one_knocked_down` (4) and `both_on_ledge` (1) are under the 10-frame minimum.
+  - Best validation accuracy 68.0%, at early stop after 13 epochs (19.8 min). That is a mid-game block with no whole-screen classes in it, so it is not comparable with a test score.
+- Gold, model alone, game-3-held-out model `2026-11-29_14class-g3-midval-sqrt`, measured by runitback-labeler on its 0.1 s grid:
+
+  | Gold game | All game time | Away from boundaries | Ceiling at 2 fps |
+  |---|---|---|---|
+  | `g5T1i-l9rrY` game 1 | 52.0% | 58.4% | 76.5% |
+  | `QgVHJs1CWU0` game 1 | 51.3% | 58.0% | 77.9% |
+
+  - No confidence threshold keeps accepted time under 10% wrong (the best is 27% wrong), so nothing is accepted on this model's word.
+  - `pre_game` is over-predicted on both games: 8.0 s against 0.1 s true, and 30.0 s against 3.6 s.
+  - `non_gameplay` and `game_end` catch 93-100% and are right 82-98% of the time.
+- Gold, all-games model, model alone (runitback-labeler, same method):
+
+  | Gold game | All game time | Away from boundaries | g3-held-out model, for comparison |
+  |---|---|---|---|
+  | `g5T1i-l9rrY` game 1 | 49.8% | 56.5% | 52.0% / 58.4% |
+  | `QgVHJs1CWU0` game 1 | 40.7% | 44.8% | 51.3% / 58.0% |
+
+  - Adding game 3 did not help on unseen videos. On `QgVHJs1CWU0` the new model predicts `pre_game` for 58.0 s (3.6 s true, 6% precision) and `both_offstage` for 53.0 s (15.1 s true). `one_offstage` recall fell from 61.7% to 22.9%.
+  - This is one training run of each model. Training sets no seed, so runs of the same recipe differ, and the gap may be partly run-to-run noise. It is not evidence that more data hurts.
+  - The g3-held-out model stays the labeller's model.
+- Gold, paid labeller run (g3-held-out model plus gemini-4-hydrogen, prompt `v2_9fc4f7cf`; 526 calls, about $9.5 at list prices):
+  - LLM alone: 62.1% and 62.9%, against the model's 52.0% and 51.3%.
+  - Where the model and the LLM agree (47% and 54% of game time), 25% and 24% of that time is wrong, so agreement as a whole is not safe to accept.
+  - Accepting agreement only for `non_gameplay` and `respawning` was chosen on `g5T1i-l9rrY` and checked on `QgVHJs1CWU0`: 26.1 s accepted (9.2% of the game), 1.9% wrong. Chosen the other way round, it adds `one_on_ledge` and `pre_game`: 21.8 s accepted on `g5T1i-l9rrY` (11.8%), 5.0% wrong.
+  - No model-alone threshold meets the 10%-wrong rule on either game.
+  - The LLM never answered `game_end` on either game, where the model has 94-100% recall. runitback-labeler is investigating.
+  - The per-class tables came from a one-off script over cached answers, not yet from runitback-labeler's evaluation code.
+- `.venv/bin/python -m pytest -m "not slow"`: 149 passed.
+
+---
 
 ### November 29, 2026 - Square-Root Class Weights (ISSUE-027)
 
@@ -1260,7 +1311,8 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
    - *(Done 2026-11-29.)* **Relabel `XUkRx6CpL04`**: frame-exact `pre_game`,
      `finishing_blow` and `game_end` in all three games, approved by the
      owner (see the changelog).
-   - Retrain with step 1's command, and give the labeller the model.
+   - *(Done 2026-11-29.)* Retrain with step 1's command, and give the
+     labeller the model (`2026-11-29_14class-g3-midval-sqrt`, game 3 held out).
    - `finishing_blow` shows at most a few times per set (final stock only), so
      it may stay under the 10-frame training minimum until more videos are
      labelled. Say so in the results rather than inflating it.
@@ -1273,6 +1325,8 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
    - Chosen 2026-11-27: `g5T1i-l9rrY` (Minnesota Smash Ultimate) and
      `QgVHJs1CWU0` (Wisconsin Smash, the training video's channel, but a
      different overlay). Game 1 of each is the gold game.
+   - *(Done 2026-11-29.)* Game 1 of each is hand-labelled, frame-exact, and
+     checked against the frames (PR #20).
    - The owner labels one game of each by hand with all 14 classes, blind:
      before the labeller runs on it. This can start as soon as the P/X/F keys
      exist (step 3), before the retrain. The videos' other games are not
@@ -1296,6 +1350,8 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
    building first: the labeller reads game bounds from a hand-label file.
    - **Scene model** trained on all of `XUkRx6CpL04`: accuracy and per-class
      recall and precision on each gold game. The first cross-video figures.
+     *(Built 2026-11-30 with `build_scene_model.py --no-test`. The game-3-held-out
+     model scored 52.0% and 51.3%; see the changelog.)*
    - **Labeller:** drafts both gold games (measurement only, never imported).
      Its threshold is chosen on gold game A and checked on gold game B,
      reporting B's accepted time and how much of it is wrong. This is a paid

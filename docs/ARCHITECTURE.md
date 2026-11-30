@@ -110,8 +110,9 @@ then
 - `extract_labeled_frames.py`: frames every 0.5s, 0.25s for rare classes. A
   video's earlier frames are replaced, so a label edit leaves nothing stale.
   Splits **by game**: one held-out game, or every game of one held-out video
-  (`--test-video`), is the test set; 15% from the middle of each other game is
-  validation, with a 5s gap on each side. The middle, not the end, so the
+  (`--test-video`), is the test set, or with `--no-test` nothing is held out
+  and the model is scored on the gold set instead; 15% from the middle of each
+  other game is validation, with a 5s gap on each side. The middle, not the end, so the
   end-of-game classes (`game_end`, `finishing_blow`) can be trained
   (ISSUE-026).
 - `train_scene_classifier.py`: drops classes with under 10 training frames,

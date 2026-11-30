@@ -428,8 +428,8 @@ def train_model(
         print("WARNING: not a game-level split - validation/test scores will be inflated by")
         print("         near-duplicate frames shared across splits. Re-split with extract_labeled_frames.py.")
     else:
-        held_out = manifest.get("test_games") or [manifest.get("test_game")]
-        print(f"Game split - test held out: {', '.join(held_out)}")
+        held_out = manifest.get("test_games", [manifest.get("test_game")])
+        print(f"Game split - test held out: {', '.join(g for g in held_out if g) or 'none (score on the gold set)'}")
 
     # The model's output i is class_names[i]: the class folders in train/ with
     # enough frames, alphabetically (ImageFolder's order). Everything below,

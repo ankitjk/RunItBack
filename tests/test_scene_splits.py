@@ -142,6 +142,26 @@ def test_one_game_cannot_be_game_split(tmp_path):
         elf.assign_game_splits(elf.collect_frames(tmp_path))
 
 
+def test_no_test_trains_on_every_game_with_a_validation_block_in_each(three_games):
+    splits, manifest = elf.assign_game_splits(elf.collect_frames(three_games), no_test=True)
+
+    assert splits["test"] == []
+    assert manifest["held_out"] == "none" and manifest["test_games"] == []
+    games = ["XUkRx6CpL04:1", "XUkRx6CpL04:2", "XUkRx6CpL04:3"]
+    assert manifest["train_games"] == games and sorted(manifest["val_blocks_sec"]) == games
+    assert {f.group for f in splits["train"]} == {f.group for f in splits["val"]} == set(games)
+
+
+def test_no_test_works_with_one_game_and_refuses_a_named_test_game(tmp_path, three_games):
+    _make_frames(tmp_path / "one", "XUkRx6CpL04", 1, 0, 100, "both_grounded")
+    splits, _ = elf.assign_game_splits(elf.collect_frames(tmp_path / "one"), no_test=True)
+    assert splits["train"] and splits["val"] and not splits["test"]
+    with pytest.raises(ValueError, match="holds out nothing"):
+        elf.assign_game_splits(elf.collect_frames(three_games), test_game="3", no_test=True)
+    with pytest.raises(ValueError, match="game split"):
+        elf.create_train_val_test_splits(three_games, tmp_path / "splits", split_by="frame", no_test=True)
+
+
 def test_create_splits_writes_folders_and_manifest(three_games, tmp_path):
     splits_dir = tmp_path / "splits"
     stats = elf.create_train_val_test_splits(three_games, splits_dir, test_game="1")
@@ -322,7 +342,7 @@ def _build_args(tmp_path: Path, frames_dir: Path, **overrides):
     import argparse
 
     args = argparse.Namespace(
-        test_game=None, test_video=None, name="run1", runs_dir=tmp_path / "runs",
+        test_game=None, test_video=None, no_test=False, name="run1", runs_dir=tmp_path / "runs",
         labels_dir=tmp_path / "labels", frames_dir=frames_dir, splits_dir=tmp_path / "splits",
         reuse_frames=True, val_ratio=0.15, val_gap=5.0, keep_checkpoints=False,
         epochs=1, batch_size=2, lr=1e-4, weight_decay=0.05, label_smoothing=0.1, early_stopping=5,
@@ -369,6 +389,26 @@ def test_build_writes_a_run_folder_and_never_the_deployed_model(three_games, tmp
     # A second build with the same name is refused rather than overwriting the first.
     with pytest.raises(FileExistsError):
         bsm.build(args)
+
+
+def test_build_with_no_test_trains_on_every_game_and_records_no_test_score(three_games, tmp_path, monkeypatch):
+    pytest.importorskip("torch")
+    pytest.importorskip("torchvision")
+    bsm = _load_tool("build_scene_model")
+
+    def fake_train(data_dir, output_dir, **kwargs):
+        assert not list((data_dir / "test").rglob("*.jpg"))
+        (output_dir / "scene_classifier.onnx").write_bytes(b"onnx")
+        return {"class_names": ["both_grounded", "one_airborne"], "best_val_acc": 0.5, "best_epoch": 1,
+                "epochs_run": 1, "left_out_too_few_frames": {}, "device": "cpu", "minutes": 0.0,
+                "test_metrics": None}
+
+    monkeypatch.setattr(bsm.tsc, "train_model", fake_train)
+    run_dir = bsm.build(_build_args(tmp_path, three_games, no_test=True))
+    run = json.loads((run_dir / "run.json").read_text())
+    assert run["split"]["held_out"] == "none" and run["split"]["test_games"] == []
+    assert len(run["split"]["train_games"]) == 3 and run["test"] is None
+    assert bsm.default_run_name(None, None, no_test=True).endswith("_all-games")
 
 
 def test_training_refuses_to_write_over_the_deployed_model(tmp_path, monkeypatch):

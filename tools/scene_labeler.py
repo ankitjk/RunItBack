@@ -587,8 +587,8 @@ class VideoPlayer(QWidget):
         return self.current_frame / self.fps
 
     def get_duration(self) -> float:
-        """Get video duration in seconds."""
-        return self.total_frames / self.fps
+        """Get video duration in seconds, rounded like every stored time (ISSUE-028)."""
+        return frame_time(self.total_frames, self.fps)
 
     def cleanup(self):
         """Release video capture."""

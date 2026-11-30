@@ -8,7 +8,7 @@ data/models/scene_classifier.onnx, is never touched: deploying a retrained model
 (copying its ONNX file and class_mapping.json there) is a separate decision.
 
 Usage:
-    .venv/bin/python tools/build_scene_model.py [--test-game 3 | --test-video VIDEO_ID] [--name NAME]
+    .venv/bin/python tools/build_scene_model.py [--test-game 3 | --test-video VIDEO_ID | --no-test] [--name NAME]
 
 Examples:
     # Hold out game 3 of the only labeled video
@@ -16,6 +16,9 @@ Examples:
 
     # Hold out a whole video (needs at least two labeled videos)
     .venv/bin/python tools/build_scene_model.py --test-video VIDEO_ID
+
+    # Train on every labeled game; score the model on the gold set afterwards
+    .venv/bin/python tools/build_scene_model.py --no-test
 
     # Re-split and retrain on frames already extracted
     .venv/bin/python tools/build_scene_model.py --test-game 3 --reuse-frames
@@ -65,14 +68,19 @@ def describe_labels(label_files: list[Path]) -> list[dict]:
     return described
 
 
-def default_run_name(test_game: str | None, test_video: str | None) -> str:
-    held_out = f"video-{test_video}" if test_video else f"game-{(test_game or 'last').replace(':', '-g')}"
+def default_run_name(test_game: str | None, test_video: str | None, no_test: bool = False) -> str:
+    if no_test:
+        held_out = "all-games"
+    elif test_video:
+        held_out = f"video-{test_video}"
+    else:
+        held_out = f"game-{(test_game or 'last').replace(':', '-g')}"
     return f"{datetime.now():%Y-%m-%d_%H%M}_{held_out}"
 
 
 def build(args: argparse.Namespace) -> Path:
     """Run the whole build. Returns the run folder."""
-    run_dir = args.runs_dir / (args.name or default_run_name(args.test_game, args.test_video))
+    run_dir = args.runs_dir / (args.name or default_run_name(args.test_game, args.test_video, args.no_test))
     if run_dir.exists():
         raise FileExistsError(f"{run_dir} already exists; choose another --name.")
     if (run_dir / tsc.DEPLOYED_MODEL.name).resolve() == tsc.DEPLOYED_MODEL.resolve():
@@ -105,6 +113,7 @@ def build(args: argparse.Namespace) -> Path:
         split_by="game",
         test_game=args.test_game,
         test_video=args.test_video,
+        no_test=args.no_test,
         val_ratio=args.val_ratio,
         val_gap_secs=args.val_gap,
     )
@@ -143,7 +152,9 @@ def build(args: argparse.Namespace) -> Path:
 
     print("\n" + "=" * 60)
     print(f"Run folder: {run_dir}")
-    if test is not None:
+    if test is None:
+        print("No game held out: score this model on the gold set (data/scene_classifier/gold_labels/)")
+    else:
         print(f"Test accuracy {test['accuracy']:.1%}, macro recall {test['macro_recall']:.1%} "
               f"on {test['frames']} held-out frames ({', '.join(run_info['split']['test_games'])})")
     print(f"Deployed model unchanged: {tsc.DEPLOYED_MODEL}")
@@ -163,6 +174,11 @@ def main() -> None:
     held_out.add_argument(
         "--test-video",
         help="Hold out every game of this video as the test set (needs another labeled video)",
+    )
+    held_out.add_argument(
+        "--no-test",
+        action="store_true",
+        help="Hold out nothing: train on every labeled game and score the model on the gold set instead",
     )
     parser.add_argument("--name", help="Run folder name under --runs-dir. Default: date, time and held-out set")
     parser.add_argument("--runs-dir", type=Path, default=RUNS_DIR, help="Folder that holds run folders")
