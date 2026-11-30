@@ -213,13 +213,16 @@ pip install -r tools/requirements-labeling.txt   # PyQt5
 pip install -r tools/requirements-training.txt   # PyTorch, ONNX
 
 python tools/scene_labeler.py "<video file or YouTube URL>"   # label segments by scene class
-python tools/build_scene_model.py --test-game 3               # extract, split, train, test, export
-python tools/build_scene_model.py --test-video <VIDEO_ID>     # hold out a whole video instead
+python tools/build_scene_model.py                             # extract, split, train on every game, export
+python tools/build_scene_model.py --test-game 3               # hold out one game as a test set instead
 ```
 
 Each build writes its own folder, `data/models/runs/<name>/`: the ONNX model,
-its class order, test metrics, and `run.json` recording the labels and split it
-was built from. The deployed model (`data/models/scene_classifier.onnx`) is not
+its class order, test metrics if a game was held out, and `run.json` recording
+the labels and split it was built from. Models are compared on the hand-labelled
+gold set (`data/scene_classifier/gold_labels/`), which
+runitback-labeler scores; a
+held-out game's accuracy did not predict gold scores. The deployed model (`data/models/scene_classifier.onnx`) is not
 replaced. `extract_labeled_frames.py` and `train_scene_classifier.py` can still
 be run separately.
 

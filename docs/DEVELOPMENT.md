@@ -8,6 +8,35 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 30, 2026 - Training Seeds; Models Compared on Gold
+
+**Session Goal:** measure how much training varies from run to run, before ranking recipes on one run each.
+
+**Problem:**
+- Training set no seed, so a gap between two models could be run-to-run noise: the all-games model scored 40.7% against 51.3% on `QgVHJs1CWU0`, from one run of each.
+
+**Changes:**
+- `tools/train_scene_classifier.py`, `tools/build_scene_model.py` - `--seed` seeds Python, NumPy and torch: the head's initial weights, the shuffle and the augmentations. It is recorded in `run.json`. GPU kernels are not guaranteed bit-identical.
+- `tools/build_scene_model.py` - holds out nothing by default (it held out the last game). The results below show a held-out game does not predict gold scores, so holding one out only costs training data. `--test-game` and `--test-video` still hold one out; `--no-test` is kept and now repeats the default.
+- `README.md`, `docs/ARCHITECTURE.md` - models are compared on the gold set, over two or three seeds; the new default.
+- Tests in `tests/test_scene_splits.py`: a seed repeats the head weights and shuffle order; the seed reaches training and `run.json`; a build with no test game holds out nothing.
+
+**Results:**
+- Seeded runs (`--reuse-frames`, same frames and recipe, seeds 1 and 2; the unseeded run listed first):
+  - `--test-game 3` (g3-midval-sqrt): game-3 test accuracy 55.0% / 37.1% / 43.6%, val 60.9% / 66.3% / 65.1%.
+  - `--no-test` (all-games-sqrt): val 68.0% / 65.6% / 66.8%.
+  - The seed alone moves game-3 test accuracy by 18 points, so the 55.0% that picked this recipe was mostly a lucky draw. One run per recipe cannot tell recipes apart.
+- Gold scores (runitback-labeler, model alone, 2 fps against hand labels every 0.1s; gold games g5T1i-l9rrY g1 / QgVHJs1CWU0 g1):
+  - g3-midval-sqrt: 52.0 / 51.3, 51.4 / 51.7, 49.1 / 47.0.
+  - all-games-sqrt: 49.8 / 40.7, 50.2 / 54.9, 51.3 / 48.6.
+  - The recipes overlap completely. The earlier "all-games scored worse" (40.7) is within seed noise, and neither game-3 test accuracy nor val accuracy follows gold.
+- Stable in every seed: `non_gameplay` recall 91-99% and precision 83-100%; `respawning` recall 72% / 69%; `both_airborne` recall 8-32%; `both_offstage` precision 5-35% (over-predicted); `one_knocked_down` recall 0%.
+- Unstable: `one_on_ledge` recall 7-71%; `game_end` recall 41-100%. Both are thin in the labels, so more labelled games, not recipe changes, are the next lever.
+- Model-alone confidence threshold: at most 1.6% of game time under 10% wrong, in any run.
+- `.venv/bin/python -m pytest -m "not slow"`: 170 passed.
+
+---
+
 ### November 30, 2026 - A Model Trained on Every Game; First Gold Scores (ISSUE-028)
 
 **Session Goal:** step 5 of the labelling loop. Score scene models on the two gold games, the first measurement on videos the model has never seen.

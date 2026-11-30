@@ -50,6 +50,24 @@ def get_device() -> torch.device:
     return torch.device("cpu")
 
 
+def seed_everything(seed: int) -> None:
+    """Seed every random source training uses, so a run can be repeated.
+
+    Covers the classifier head's initial weights, the shuffle order, the
+    augmentations (DataLoader workers derive their seeds from torch's) and
+    anything using Python's or NumPy's generators. GPU kernels (MPS, CUDA) are
+    not guaranteed bit-identical, so two runs with one seed can still differ
+    slightly; different seeds show how much results vary from run to run.
+    """
+    import random
+
+    import numpy as np
+
+    random.seed(seed)
+    np.random.seed(seed)
+    torch.manual_seed(seed)  # also seeds CUDA and MPS
+
+
 def create_model(num_classes: int, pretrained: bool = True) -> nn.Module:
     """Create ConvNeXt-Tiny model with custom classifier head."""
     if pretrained:
@@ -391,8 +409,11 @@ def train_model(
     workers: int = 4,
     min_class_frames: int = 10,
     class_weighting: str = "sqrt",
+    seed: int | None = None,
 ) -> dict:
     """Train on data_dir/{train,val}, score data_dir/test once, export ONNX.
+
+    `seed` makes the run repeatable (see seed_everything); None leaves it unseeded.
 
     Writes to output_dir: checkpoint_best.pt, checkpoint_latest.pt,
     scene_classifier.onnx, class_mapping.json, training_history.json and (when
@@ -409,6 +430,9 @@ def train_model(
 
     device = get_device()
     print(f"Using device: {device}")
+    if seed is not None:
+        seed_everything(seed)
+        print(f"Seed: {seed}")
 
     output_dir.mkdir(parents=True, exist_ok=True)
 
@@ -566,6 +590,7 @@ def train_model(
         "test_metrics": test_metrics,
         "device": str(device),
         "minutes": round(total_time / 60, 1),
+        "seed": seed,
     }
 
 
@@ -593,6 +618,13 @@ def add_training_args(parser: argparse.ArgumentParser) -> None:
         help="Loss weight per class: square root of inverse frequency (default), or plain "
         "inverse frequency, which over-predicts rare classes (ISSUE-027)",
     )
+    parser.add_argument(
+        "--seed",
+        type=int,
+        default=None,
+        help="Seed the random sources so a run can be repeated; train one recipe with several "
+        "seeds to see how much results vary between runs. Default: unseeded",
+    )
 
 
 def training_kwargs(args: argparse.Namespace) -> dict:
@@ -608,6 +640,7 @@ def training_kwargs(args: argparse.Namespace) -> dict:
         "workers": args.workers,
         "min_class_frames": args.min_class_frames,
         "class_weighting": args.class_weighting,
+        "seed": args.seed,
     }
 
 
