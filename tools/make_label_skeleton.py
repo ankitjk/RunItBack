@@ -54,7 +54,7 @@ from runitback.video.frame_extractor import extract_frames  # noqa: E402
 SKELETONS_DIR = Path("data/scene_classifier/skeletons")
 VIDEO_CACHE = Path(".video_cache")
 FORMAT = 1
-DETECTION_METHOD = "go-game-hud-1"  # runitback/game_bounds.py; change when its rules change
+DETECTION_METHOD = "go-game-hud-2"  # runitback/game_bounds.py; change when its rules change
 SAMPLE_INTERVAL_SEC = 0.5
 # A boundary sits this long after GAME!, in the results screen.
 BOUNDARY_AFTER_GAME_SEC = 10.0
@@ -100,6 +100,20 @@ def video_properties(path: Path) -> tuple[float, int, list[int]]:
     if not fps or frames <= 0:
         raise RuntimeError(f"{path} reports no frame rate or frame count")
     return fps, frames, size
+
+
+def role_conflict(video_id: str, role: str, training_dir: Path = TRAINING_LABELS_DIR,
+                  gold_dir: Path = GOLD_LABELS_DIR) -> str | None:
+    """Why `role` contradicts the video's existing label file, or None.
+
+    A video's hand labels in gold_labels/ make it gold, in raw_labels/ training.
+    runitback-labeler refuses a skeleton whose role disagrees, so catch it here.
+    """
+    other = {"training": ("gold", gold_dir), "gold": ("training", training_dir)}[role]
+    path = other[1] / f"{video_id}.json"
+    if path.exists():
+        return f"{path} holds {other[0]} labels for this video; use --role {other[0]}"
+    return None
 
 
 def build_skeleton(
@@ -184,6 +198,9 @@ def main() -> None:
     out = args.out_dir / f"{video_id}.json"
     if out.exists() and not args.force:
         sys.exit(f"Error: {out} already exists; pass --force to replace it")
+    conflict = role_conflict(video_id, args.role)
+    if conflict:
+        sys.exit(f"Error: {conflict}")
     for labels_dir in (TRAINING_LABELS_DIR, GOLD_LABELS_DIR):
         if (labels_dir / f"{video_id}.json").exists():
             print(f"Note: {labels_dir / f'{video_id}.json'} already holds labels for this video; "

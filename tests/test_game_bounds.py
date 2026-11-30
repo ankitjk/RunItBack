@@ -154,3 +154,29 @@ def test_the_analysis_span_keeps_five_seconds_after_game_screen():
     game = found.games[0]
     start, end = analysis_span(game, len(t.frames))
     assert (start, end - game.game_idx) == (game.start_idx, 10)
+
+
+def test_a_false_game_screen_just_before_the_real_one_does_not_end_the_game_early():
+    # nmzdyQz6msI game 5: gameplay read as GAME! 6s before the real screen,
+    # passing the flash check on the real screen's flash.
+    t = Timeline()
+    t.menu(10).hud(5).go().hud(100).game(flash=False).hud(6)
+    real = len(t.frames) - 1
+    t.game().hud(3).menu(20)
+    found, games = bounds(t)
+    assert len(games) == 1 and found.games[0].game_idx == real
+    assert any("Moved the end of the game" in w for w in found.warnings)
+
+
+def test_game_screen_hits_on_the_results_screen_do_not_move_the_end():
+    # 7oPdiBsgSG0 game 1: GAME! hits for 6s on the results screen, after the
+    # wipe's flash, with no flash after them.
+    t = Timeline()
+    t.menu(10).hud(5).go().hud(100).game()
+    real = len(t.frames) - 2
+    t.hud(3).menu(5)
+    for _ in range(6):
+        t.menu(1).game(flash=False)
+    t.menu(20)
+    found, _ = bounds(t)
+    assert found.games[0].game_idx == real

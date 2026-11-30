@@ -40,6 +40,16 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - `.venv/bin/python -m pytest -m "not slow"`: all pass.
 - Slow game-count and timestamp tests on the six benchmark sets (`pytest -m slow tests/test_game_detection.py -k "test_game_count or test_timestamp_accuracy"`): 12 passed in 13.5 min. Game counts are unchanged, and every start and end is within the test's 30s.
 
+**Follow-up, same day (after the PR opened):**
+- Frame strips of every detected GO! and GAME! on the six benchmark sets (20 games) were checked one by one. All 20 GO! were right. Two GAME! were not, both on `nmzdyQz6msI`:
+  - Game 5 ended at 1339.0s on a gameplay frame (timer still running), 6s before the real GAME! at 1345.0s. It passed the flash check on the real screen's zoom-in flash, and the real GAME! at 1346.0s was then dropped as "the same screen again".
+  - Game 4 ended at 1012.5s on the finishing-blow zoom, 1.5s before the real GAME!.
+- `runitback/game_bounds.py` - a game now ends at the last GAME! that passes the flash check within 20s of the first. Results-screen hits after the real GAME! have no flash after them, so they never qualify. A warning records each move. The skeleton's `detection.method` becomes `go-game-hud-2`.
+- `tools/make_label_skeleton.py` - refuses a `--role` that contradicts the video's existing label file. runitback-labeler found `g5T1i-l9rrY` skeletoned as training while its hand labels are gold, which blocked gold scoring there. The skeleton was regenerated.
+- Tests: two in `tests/test_game_bounds.py` (a false GAME! before the real one; results-screen hits), one in `tests/test_label_skeleton.py`.
+- Result on 29 games (six benchmark sets, three local videos), against the first frame showing each marker: starts 0-0.5s after GO!, ends 0-1s after GAME!. Before: one end 6s early. The three local videos' bounds are unchanged.
+- The benchmark's expected times were rough (`7oPdiBsgSG0` was 6-11s off the frames). Replacing them and tightening `test_timestamp_accuracy` to 2s waits for the owner to confirm the frame-read times.
+
 ---
 
 ### November 30, 2026 - Training Seeds; Models Compared on Gold

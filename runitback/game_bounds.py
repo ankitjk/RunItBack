@@ -11,6 +11,10 @@ QgVHJs1CWU0 (2026-11-30):
   a real GO! has the HUD on both sides, since the entrances already show it.
 - A GAME! counts only when a white flash follows within 8s. All 9 real GAME!
   screens passed; the 13 false hits (green stage parts, menus) failed.
+- A game ends at the last GAME! that passes, within 20s of the first. A
+  finishing-blow zoom or a gameplay frame can read as GAME! just before the
+  real screen and borrow its flash (nmzdyQz6msI, 1.5s and 6s early); hits on
+  the results screen after the real one have no flash after them.
 - Games come from both markers, so one missed marker does not lose or merge a
   game (ISSUE-023). A GAME! with no GO! before it starts its game where the HUD
   comes on. A second GO! with no GAME! between ends the first game where the
@@ -40,6 +44,8 @@ FLASH_MIN_BRIGHTNESS = 180
 FLASH_MIN_WHITE_SHARE = 0.5
 # Detections of one marker closer than this are one event.
 MARKER_BURST_FRAMES = 4
+# GAME! hits this close together are one showing of the screen.
+GAME_RUN_GAP_FRAMES = 2
 # A GO! this soon after a GAME! is a replay, not a new game.
 MIN_FRAMES_AFTER_GAME = 40
 # A stretch without HUD at least this long separates two games.
@@ -151,9 +157,23 @@ def find_games(signals: list[FrameSignals], min_game_sec: float = 30.0) -> GameB
     go_raw = _bursts([i for i, s in enumerate(signals) if s.go])
     go_valid = [i for i in go_raw
                 if hud_share(i - GO_HUD_BEFORE_FRAMES, i + GO_HUD_AFTER_FRAMES) >= GO_MIN_HUD_SHARE]
-    game_raw = _bursts([i for i, s in enumerate(signals) if s.game])
-    game_valid = [i for i in game_raw
-                  if any(signals[j].flash for j in range(i + 1, min(i + 1 + GAME_FLASH_WITHIN_FRAMES, n)))]
+    def flash_follows(i: int) -> bool:
+        return any(signals[j].flash for j in range(i + 1, min(i + 1 + GAME_FLASH_WITHIN_FRAMES, n)))
+
+    game_hits = [i for i, s in enumerate(signals) if s.game]
+    game_raw = _bursts(game_hits)
+    game_valid = [i for i in game_raw if flash_follows(i)]
+
+    def last_game_screen(idx: int) -> int:
+        """The last GAME! showing that passes, within MIN_FRAMES_AFTER_GAME of this one."""
+        last, prev = idx, None
+        for i in game_hits:
+            if i < idx or i >= idx + MIN_FRAMES_AFTER_GAME:
+                continue
+            if (prev is None or i - prev > GAME_RUN_GAP_FRAMES) and flash_follows(i):
+                last = i
+            prev = i
+        return last
 
     games: list[DetectedGame] = []
     open_game: dict | None = None
@@ -212,8 +232,12 @@ def find_games(signals: list[FrameSignals], min_game_sec: float = 30.0) -> GameB
                     warnings.append(f"The GO! at {t(open_game['start'])} is too close to the GAME! at "
                                     f"{t(idx)}; the game starts where the HUD comes on, {t(start)}")
                     open_game = {"start": start, "go": None, "start_source": "hud"}
-            close(idx, idx, "game")
-            last_game_idx = idx
+            end = last_game_screen(idx)
+            if end != idx:
+                warnings.append(f"Moved the end of the game from a GAME! at {t(idx)} to a later one at "
+                                f"{t(end)}: the first was probably a finishing blow or gameplay")
+            close(end, end, "game")
+            last_game_idx = end
 
     if open_game is not None:
         gap = long_gap(open_game["start"], n)

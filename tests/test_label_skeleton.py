@@ -103,3 +103,13 @@ def test_video_arguments_resolve_to_the_label_tool_cache(tmp_path):
     assert skel.resolve_video(str(local)) == ("set", local, None)
     with pytest.raises(ValueError):
         skel.resolve_video("not a video!")
+
+
+def test_a_role_that_contradicts_the_existing_label_file_is_refused(tmp_path):
+    training, gold = tmp_path / "raw_labels", tmp_path / "gold_labels"
+    training.mkdir()
+    gold.mkdir()
+    (gold / "g5T1i-l9rrY.json").write_text("{}")
+    assert "use --role gold" in skel.role_conflict("g5T1i-l9rrY", "training", training, gold)
+    assert skel.role_conflict("g5T1i-l9rrY", "gold", training, gold) is None
+    assert skel.role_conflict("new-video", "training", training, gold) is None

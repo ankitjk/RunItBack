@@ -32,7 +32,11 @@ label skeleton (`tools/make_label_skeleton.py`). Rules measured on frames every
   real GO! already show the HUD.
 - **GAME!** is found by green colour with moderate brightness, and counts only
   if a white flash follows within 8s. All 9 real GAME! screens passed; 13 false
-  hits failed.
+  hits failed. A game ends at the *last* GAME! that passes within 20s of the
+  first: a finishing-blow zoom or a gameplay frame can read as GAME! just
+  before the real screen and borrow its flash (`nmzdyQz6msI` games 4 and 5,
+  1.5s and 6s early), while hits on the results screen after the real one
+  have no flash after them.
 - **Games come from both markers** (ISSUE-023). A GAME! with no GO! before it
   starts its game where the HUD comes on. A second GO! with no GAME! between
   ends the first game where the HUD stops, if 13s or more without HUD
@@ -43,12 +47,16 @@ label skeleton (`tools/make_label_skeleton.py`). Rules measured on frames every
   damage numbers), when no game is found from the markers.
 - Games shorter than 30s are dropped (`min_game_duration`). `analyze` reads
   each game from its start to 5s after GAME!. OCR is skipped outside games.
+- Accuracy on 29 games (the six benchmark sets and the three local videos,
+  2026-11-30), against the first frame showing GO! or GAME! read from frame
+  strips: every game found; starts 0-0.5s after GO!, ends 0-1s after GAME!.
 - A missed GAME! ends the game 8-20s late, because results screens sometimes
   read as HUD; a missed GO! starts it 6-10s early, at the entrances.
 
 Tried and rejected: HUD presence alone (menus with similar layouts gave false
 games); template matching alone for GO!/GAME! (brittle across video qualities);
-the first GO! after each GAME! (it was character select, ISSUE-022).
+the first GO! after each GAME! (it was character select, ISSUE-022); the
+first GAME! that passes the flash check (it was sometimes the finishing blow).
 
 ## 2. Characters
 
