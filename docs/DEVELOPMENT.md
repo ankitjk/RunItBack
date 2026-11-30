@@ -22,6 +22,7 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - `tools/scene_labeler.py` - the video duration, used as a new game's end time, is rounded with `frame_time`. Fixes ISSUE-028.
 - `tests/test_scene_splits.py` - tests for `--no-test`: every game trains and validates, nothing is tested, a single game works, a named test game is refused, and the build records no test score.
 - Plan, steps 3-5: the retrain and the gold games are marked done.
+- `docs/SCENE_CLASSES.md` - `game_end` runs to "the wipe" to results, not "the white flash", because `QgVHJs1CWU0` wipes with hexagons. A new note says the GAME! text shows only for the first part of `game_end`: about 1.5 s on `g5T1i-l9rrY` and 0.75 s on `QgVHJs1CWU0`, measured with `detect_game_screen`. After that, a nearly still frame stays on screen for 1.6-2.2 s more, with frame-to-frame change about a tenth of gameplay's. The LLM's two frames inside `game_end` both fell in that text-free stretch, and it called them gameplay with a KO; that is why it never answered `game_end`. Nothing was relabelled: the labels already follow this rule.
 
 **Results:**
 - Model run `2026-11-30_14class-all-games-sqrt` (sqrt weights; frames reused, labels unchanged, sha256 `488087708eed`):
