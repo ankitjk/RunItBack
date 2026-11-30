@@ -326,7 +326,7 @@ def _build_args(tmp_path: Path, frames_dir: Path, **overrides):
         labels_dir=tmp_path / "labels", frames_dir=frames_dir, splits_dir=tmp_path / "splits",
         reuse_frames=True, val_ratio=0.15, val_gap=5.0, keep_checkpoints=False,
         epochs=1, batch_size=2, lr=1e-4, weight_decay=0.05, label_smoothing=0.1, early_stopping=5,
-        no_pretrained=True, workers=0, min_class_frames=10,
+        no_pretrained=True, workers=0, min_class_frames=10, class_weighting="inverse",
     )
     for key, value in overrides.items():
         setattr(args, key, value)
@@ -378,3 +378,22 @@ def test_training_refuses_to_write_over_the_deployed_model(tmp_path, monkeypatch
     monkeypatch.chdir(tmp_path)
     with pytest.raises(ValueError, match="deployed model"):
         tsc.train_model(tmp_path / "splits", Path("data/models"))
+
+
+def test_square_root_weighting_softens_the_rare_class_weight():
+    # ISSUE-027: plain inverse frequency gave pre_game (14 frames) 13x the
+    # weight of one_airborne (182); the square root keeps it higher, but 3.6x.
+    pytest.importorskip("torchvision")
+    tsc = _load_tool("train_scene_classifier")
+
+    class _Dataset:
+        classes = ["one_airborne", "pre_game"]
+        samples = [("f", 0)] * 182 + [("f", 1)] * 14
+
+    inverse = tsc.compute_class_weights(_Dataset(), "inverse")
+    sqrt = tsc.compute_class_weights(_Dataset(), "sqrt")
+    assert float(inverse[1] / inverse[0]) == pytest.approx(13.0)
+    assert float(sqrt[1] / sqrt[0]) == pytest.approx(13.0 ** 0.5)
+    assert float(sqrt.sum()) == pytest.approx(2.0)   # normalised to the class count
+    with pytest.raises(ValueError, match="Unknown class weighting"):
+        tsc.compute_class_weights(_Dataset(), "flat")

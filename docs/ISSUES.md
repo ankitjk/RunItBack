@@ -125,28 +125,6 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
 
 ## Medium
 
-### ISSUE-027: Rare classes are over-predicted; with the new classes it swamps gameplay
-- **Area:** Scene-classifier training - **Found:** 2026-11-29, 14-class builds (seen in every run since 2026-11-16)
-- **What happens:** Class weights are plain inverse frequency, so a class with
-  14 training frames weighs about 13 times as much as one with 182. The model
-  answers rare classes for ordinary gameplay. With `pre_game` and `game_end`,
-  which look like gameplay (players standing during the countdown; the stage
-  after the GAME! text has gone), it predicts them for a large share of
-  gameplay frames.
-- **Evidence:** run `2026-11-29_14class-g3-midval`, test game 3 (491 frames):
-  - `pre_game` predicted 127 times, 7 correct;
-  - `game_end` predicted 70 times, 14 correct;
-  - `both_airborne` and `one_on_ledge` recall 0%;
-  - accuracy 34.2%.
-
-  Earlier runs showed the same pattern with `one_on_ledge` (85 predicted,
-  10 correct, 2026-11-26).
-- **Where:** `tools/train_scene_classifier.py:110` (`weights = 1.0 / class_counts`)
-- **Suggested fix:** Softer weighting (square-root inverse frequency, or a cap),
-  measured on the same held-out game. At inference, `pre_game` and `game_end`
-  could also be limited to before GO! and after GAME!, which game-boundary
-  detection already finds.
-
 ### ISSUE-015: OCR engine failures are swallowed per frame
 - **Area:** OCR - **Found:** 2026-10-23, first CI run
 - **What happens:** If PaddleOCR itself is broken (bad install, incompatible
@@ -211,6 +189,7 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
 One line per fixed issue, newest first:
 `- ISSUE-NNN: <title> (fixed YYYY-MM-DD, DEVELOPMENT.md <Month D, YYYY>)`
 
+- ISSUE-027: Rare classes are over-predicted; with the new classes it swamps gameplay (fixed 2026-11-29, DEVELOPMENT.md November 29, 2026)
 - ISSUE-026: The validation block is each game's end, so end-of-game classes are never trained (fixed 2026-11-29, DEVELOPMENT.md November 29, 2026)
 - ISSUE-017: Inference hardcodes the deployed model's 7 classes (fixed 2026-11-27, DEVELOPMENT.md November 27, 2026)
 - ISSUE-025: Labelling over existing labels in the label tool stacks a second, overlapping label (fixed 2026-11-27, DEVELOPMENT.md November 27, 2026)
