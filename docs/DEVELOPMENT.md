@@ -8,6 +8,40 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 30, 2026 - Game Bounds Shared and Fixed; Label Skeletons (ISSUE-022, ISSUE-023)
+
+**Session Goal:** plan steps 6 and 7: game bounds that the label skeleton can share with `analyze`, and the skeleton itself.
+
+**Problem:**
+- ISSUE-022: on `XUkRx6CpL04` the character select screen passed as GO!, so each game started 15.5-22.5s early.
+- ISSUE-023: games came from GO! markers only, and only the first GO! after a GAME! was kept. A missed GO! dropped a game, and a missed GAME! merged two.
+- runitback-labeler could only draft a video that already had a hand-label file, because nothing else gave it the game bounds.
+
+**Changes:**
+- `runitback/game_bounds.py` (new) - the boundary rules, without character detection, shared by `analyze` and the skeleton. The rules were measured on 0.5s signals from the three local videos:
+  - A GO! counts only with the HUD around it. Character select's GO! hits have none; every real GO! has the HUD on both sides, because the entrances show it. Fixes ISSUE-022.
+  - Games come from both markers. A GAME! without a GO! starts where the HUD comes on. A second GO! with no GAME! between ends the first game where the HUD stops, if 13s or more without HUD separates them; otherwise it is a false GO! and is ignored. Fixes ISSUE-023.
+  - A false GO! just before a GAME!, with the real GO! missed, falls back to the HUD start.
+  - Every such decision is returned as a warning.
+- `runitback/cli.py` - `detect_games` uses it, then adds characters as before. The HUD-only fallback is kept for when no game is found. A single game with both markers is now found from them; before, at least two GO! screens were needed.
+- `tools/make_label_skeleton.py` (new) - writes `data/scene_classifier/skeletons/<video_id>.json` (gitignored): the label format with empty labels, and a required `--role`. Its fields differ from the plan in three ways:
+  - `hud` replaces `next_go` as an end source;
+  - `fps` and `resolution` are added, as the web-labeller plan needs;
+  - boundaries are pulled back to stay 10s before the next game.
+- Tests: `tests/test_game_bounds.py` (10): clean games, a missed GO!, a missed GAME!, no flash, a false GO! inside a game, a false GO! before GAME!, a replay, video end, a short game. `tests/test_label_skeleton.py` (8).
+- `CLAUDE.md`, `docs/ARCHITECTURE.md` - the game-boundary section rewritten; the code map and caches updated.
+
+**Results:**
+- Real videos, 0.5s sampling, all 9 games found from both markers. `XUkRx6CpL04` now starts at 31.0 / 237.5 / 466.0s, the real GO! screens (it was 8.5 / 219.5 / 450.5s). Its stray GO! at 424.5s, inside game 2, is ignored.
+- Markers removed from the real signals, one at a time (9 cases): no game is lost and none is merged.
+  - A missed GO! starts the game 6-10s early, where the HUD comes on during the entrances.
+  - A missed GAME! ends it 8-20s late, because results screens sometimes read as HUD.
+- Skeleton boundaries: `XUkRx6CpL04` 203.5 and 437.0s, both inside hand-labelled `non_gameplay` (hand bounds 204.0 and 437.1167). `g5T1i-l9rrY` 180.0 and 413.0s; `QgVHJs1CWU0` 281.0 and 539.0s.
+- `.venv/bin/python -m pytest -m "not slow"`: all pass.
+- Slow game-count and timestamp tests on the six benchmark sets (`pytest -m slow tests/test_game_detection.py -k "test_game_count or test_timestamp_accuracy"`): 12 passed in 13.5 min. Game counts are unchanged, and every start and end is within the test's 30s.
+
+---
+
 ### November 30, 2026 - Training Seeds; Models Compared on Gold
 
 **Session Goal:** measure how much training varies from run to run, before ranking recipes on one run each.
@@ -1392,18 +1426,22 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
      agreed time wrong on game 3); and whether drafts save enough labelling
      time to justify steps 6-8.
 6. **Game bounds.**
-   - Split the GO!/GAME! part of `detect_games` into a shared function without
-     character detection.
-   - Fix ISSUE-022 (character select detected as GO!) and ISSUE-023 (a missed
-     marker drops or merges a game).
-   - Tighten `test_timestamp_accuracy` from 30s to about 2s.
+   - *(Done 2026-11-30.)* Split the GO!/GAME! part of `detect_games` into a
+     shared function without character detection (`runitback/game_bounds.py`).
+   - *(Done 2026-11-30.)* Fix ISSUE-022 (character select detected as GO!) and
+     ISSUE-023 (a missed marker drops or merges a game).
+   - Tighten `test_timestamp_accuracy` from 30s to about 2s. Waits for the
+     measurement below: the test's expected times are whole seconds, "approximate
+     from detection", so they must be confirmed from frames first.
    - Measure on more broadcasts: about 10 videos from different channels.
      Claude proposes each GO!/GAME! time with a thumbnail; the owner confirms.
    - Without that measurement, accuracy on new broadcasts is unknown: the one
      unseen video checked so far exposed ISSUE-022.
    - Once trained, `pre_game` and `game_end` are a second, learned signal for
      game bounds alongside the colour checks.
-7. **Skeleton tool** - `tools/make_label_skeleton.py` writes
+7. *(Done 2026-11-30; see the changelog for the final fields, which replace
+   `next_go` with `hud` as an end source and add `fps`, `resolution` and a
+   required `--role`.)* **Skeleton tool** - `tools/make_label_skeleton.py` writes
    `data/scene_classifier/skeletons/<video_id>.json` (gitignored). It is the
    label-file format with empty `labels`, plus these fields:
    - Top level: `format` (1), `duration_sec`, `detection` (method, counts,

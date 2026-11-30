@@ -20,19 +20,35 @@ optional Gemini Vision (`google-generativeai`, model `gemini-2.5-flash`).
 
 ## 1. Game boundaries
 
-`runitback/cli.py`, `detect_games()`.
+`runitback/game_bounds.py`, `find_games()`: shared by `analyze`
+(`runitback/cli.py`, `detect_games()`, which then adds characters) and the
+label skeleton (`tools/make_label_skeleton.py`). Rules measured on frames every
+0.5s of `XUkRx6CpL04`, `g5T1i-l9rrY` and `QgVHJs1CWU0` (2026-11-30):
 
-- **Primary:** GO! and GAME! screens. GO! is found by orange/yellow colour in
-  the screen centre, GAME! by green colour with moderate brightness
-  (`ui_detector.py`). A GAME! marker counts only if a white flash follows it.
-  Each GO! is paired with the next GAME!.
+- **GO!** is found by orange/yellow colour in the screen centre
+  (`ui_detector.py`). It counts only with the gameplay HUD around it (at least
+  half the frames from 5s before to 10s after): the character select screen
+  also looks like GO! but has no HUD (ISSUE-022), while the entrances before a
+  real GO! already show the HUD.
+- **GAME!** is found by green colour with moderate brightness, and counts only
+  if a white flash follows within 8s. All 9 real GAME! screens passed; 13 false
+  hits failed.
+- **Games come from both markers** (ISSUE-023). A GAME! with no GO! before it
+  starts its game where the HUD comes on. A second GO! with no GAME! between
+  ends the first game where the HUD stops, if 13s or more without HUD
+  separates them (measured: 15.5-45.5s between games, at most 11.5s inside
+  one); otherwise it is a false GO! and is ignored. A GO! within 20s after a
+  GAME! is a replay. Each such decision is returned as a warning.
 - **Fallback:** runs of frames with a gameplay HUD (portraits, stock icons,
-  damage numbers), when markers are missing.
-- Games shorter than 30s are dropped (`min_game_duration`).
-- OCR is skipped for frames outside game bounds.
+  damage numbers), when no game is found from the markers.
+- Games shorter than 30s are dropped (`min_game_duration`). `analyze` reads
+  each game from its start to 5s after GAME!. OCR is skipped outside games.
+- A missed GAME! ends the game 8-20s late, because results screens sometimes
+  read as HUD; a missed GO! starts it 6-10s early, at the entrances.
 
 Tried and rejected: HUD presence alone (menus with similar layouts gave false
-games); template matching alone for GO!/GAME! (brittle across video qualities).
+games); template matching alone for GO!/GAME! (brittle across video qualities);
+the first GO! after each GAME! (it was character select, ISSUE-022).
 
 ## 2. Characters
 
@@ -227,4 +243,5 @@ clean screenshots.
 | `.video_cache/` | Videos for the labelling tools, named by video ID (not shared with the above) |
 | `.cache/` | Gemini results by frame hash (`llm_results/`, `stage_results/`, `stock_counter_results/`); only exists once a key has been used |
 | `data/models/`, `data/scene_classifier/frames/`, `data/scene_classifier/splits/` | Model and generated training data |
+| `data/scene_classifier/skeletons/` | Label skeletons from `tools/make_label_skeleton.py` |
 | `debug_frames/` | Output of the debug tools |

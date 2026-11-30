@@ -33,14 +33,15 @@ are in docs/ARCHITECTURE.md.
 
 | Path | Purpose |
 |---|---|
-| `runitback/cli.py` | CLI, game boundary detection (GO!/GAME! screens), report output |
+| `runitback/cli.py` | CLI, games with characters (`detect_games`), report output |
+| `runitback/game_bounds.py` | Game boundaries from GO!/GAME! screens and the HUD, shared with the label skeleton |
 | `runitback/classification/detector.py` | Game state and stock-loss detection |
 | `runitback/classification/states.py` | `FrameState`, `StateSegment`, `StockLoss` |
 | `runitback/cv/ocr.py` | Damage reading (PaddleOCR) |
 | `runitback/cv/ui_detector.py` | HUD regions, GO!/GAME! detection, frame types |
 | `runitback/cv/scene_classifier.py` | Scene classification (ConvNeXt-Tiny, ONNX) |
 | `runitback/cv/character_detector.py`, `llm_detector.py` | Characters: Gemini, or template matching without a key |
-| `tools/` | Labelling (`scene_labeler.py`; edits and the label-file format in `label_segments.py`), model build in one command (`build_scene_model.py`: splits via `extract_labeled_frames.py`, training via `train_scene_classifier.py`), benchmark (`test_stock_losses.py`) |
+| `tools/` | Labelling (`scene_labeler.py`; edits and the label-file format in `label_segments.py`; a video's detected games, unlabelled, from `make_label_skeleton.py`), model build in one command (`build_scene_model.py`: splits via `extract_labeled_frames.py`, training via `train_scene_classifier.py`), benchmark (`test_stock_losses.py`) |
 | `scripts/` | `check_docs.py`, git hooks, `fetch_model.sh` |
 
 ## Running things
