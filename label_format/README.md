@@ -6,7 +6,7 @@ follow. Three tools read and write these files and cannot share code:
 | Tool | Language | Runs the cases with |
 |---|---|---|
 | `tools/scene_labeler.py` (desktop, edits in `tools/label_segments.py`) | Python | `tests/test_label_format.py` |
-| runitback-labeler (drafts labels with a model and an LLM) | Python | its own runner (not written yet) |
+| runitback-labeler (drafts labels with a model and an LLM) | Python | its own runner, on a checksummed copy of `cases/` (round trips; it makes no edits) |
 | the web labeller (community labelling in a browser) | JavaScript | its own runner (not written yet) |
 
 So the rules are fixed here as **cases stored as data files** (`cases/`), and
@@ -63,6 +63,14 @@ decimals (0.1 ms), which identifies a frame exactly: frame = round(time × fps).
     the game, without repeats. A handle is a name the person chose, never an
     email or real name: the files are public. A list, not the latest editor,
     so a game can always be traced to everyone who labelled it.
+  - `youtube_quality` (YouTube-mode games only): the lowest quality the player
+    showed while the game was edited, in YouTube's names (`tiny`, `small`,
+    `medium`, `large`, `hd720`, `hd1080`, ...). Streams below 720p are 30 fps,
+    so their times can be a frame off and small details are harder to see;
+    the field lets such games be found later. Nothing reads it yet.
+  - `video_path` in a file it creates: the YouTube watch URL, in both modes. A
+    local path can hold the person's user name, and RunItBack's import replaces
+    `video_path` with its own copy anyway. A loaded file keeps its value.
   - A file whose every game has `mode: "youtube"` may leave out `fps` and
     `resolution` (the embedded player does not report them); `duration_sec`
     is still written. RunItBack's import compares the fields that are present.
