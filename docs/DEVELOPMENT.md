@@ -8,6 +8,13 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### December 1, 2026 - Web Labeller: video_path and youtube_quality
+
+**Minor:**
+- `label_format/README.md` - two decisions for the web labeller. For a file it creates, `video_path` is the YouTube watch URL, because a local path can hold a user name and the import replaces it anyway. On YouTube-mode games, `youtube_quality` records the lowest stream quality seen while editing. Its measurement found 1080p streams frame-exact in 83 of 85 paused samples, while streams below 720p run at 30 fps, so their marks can be a frame off. No new case: unknown fields are already kept by `unknown_fields_kept_at_every_level`. The runner table now lists runitback-labeler's runner.
+
+---
+
 ### December 1, 2026 - Import Checks for Label Files from Outside
 
 **Session Goal:** check a label file from the web labeller before it reaches `raw_labels/` or `gold_labels/`, with the checks fixed as shared cases.
