@@ -159,6 +159,7 @@ from label_segments import (  # noqa: E402
     set_class,
     split,
 )
+from label_segments import STAGES as LABEL_STAGES  # noqa: E402
 
 # =============================================================================
 # YouTube Download Support
@@ -288,27 +289,8 @@ CLASS_LETTER_KEYS = {CLASS_KEYS[c]: i for i, c in enumerate(SCENE_CLASSES) if no
 
 SCENE_COLORS = {SceneState(c): color for c, color in LABEL_COLORS.items()}
 
-STAGES = [
-    "small_battlefield",
-    "battlefield",
-    "final_destination",
-    "town_and_city",
-    "smashville",
-    "hollow_bastion",
-    "kalos_pokemon_league",
-    "pokemon_stadium_2",
-]
-
-STAGE_DISPLAY_NAMES = {
-    "small_battlefield": "Small Battlefield",
-    "battlefield": "Battlefield",
-    "final_destination": "Final Destination",
-    "town_and_city": "Town and City",
-    "smashville": "Smashville",
-    "hollow_bastion": "Hollow Bastion",
-    "kalos_pokemon_league": "Kalos Pokemon League",
-    "pokemon_stadium_2": "Pokemon Stadium 2",
-}
+STAGES = list(LABEL_STAGES)
+STAGE_DISPLAY_NAMES = dict(LABEL_STAGES)
 
 
 class StageDialog(QDialog):

@@ -8,6 +8,26 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 30, 2026 - Schema: Stage Field and Example Frames; Web-Labeller Game Fields Decided
+
+**Session Goal:** answer the web-labeller session's four format questions in the contract (`label_format/`).
+
+**Changes:**
+- `tools/make_label_schema.py`, `label_format/schemas/runitback.json` - the schema gains `group_fields`: values set once per game. RunItBack's one field is `stage` (key T, default `unknown`, the eight tournament stages). The owner wants contributors to label stages as training data for a future stage classifier, and describing the field in the schema keeps the web labeller free of Smash knowledge. Each class also gains `examples` (image, caption, credit), read from `label_format/schemas/runitback/examples.json`. That list is empty until the owner approves the stills: they are broadcast frames in a public repo.
+- `tools/label_segments.py`, `tools/scene_labeler.py` - the stage list moved into `label_segments.py`, beside the class keys and colours, and the desktop tool reads it from there. A test checks that it matches `runitback/cv/stage_detector.py`.
+- `label_format/README.md` - decided:
+  - `mode` per game: `"youtube"` if any segment was made or moved in YouTube mode.
+  - `labelled_by`: a list of handles in first-edit order, so a game can be traced to everyone who labelled it (owner's choice).
+  - `fps` and `resolution` may be left out when every game is YouTube mode.
+  - Numbers are never re-rounded on load. Older files hold times like `437.1166666666667`.
+- `label_format/cases/roundtrip/` - three cases: `mode` and the `labelled_by` list kept; a time with more than 4 decimals kept; a stage kept.
+- `tests/test_label_format.py` - checks the stage list against the analysis code, that the group field's key is not a class key and its default is a listed value, and that every listed example image exists.
+
+**Results:**
+- `.venv/bin/python -m pytest -m "not slow"`: 210 passed. Dry run with the 21 proposed stills in place: the schema lists them and the tests pass.
+
+---
+
 ### November 30, 2026 - Label Format Contract and Schema for the Web Labeller
 
 **Session Goal:** the RunItBack side of the web labeller, before its repo starts: the label format's rules as shared cases, and a schema telling a general-purpose tool RunItBack's classes.

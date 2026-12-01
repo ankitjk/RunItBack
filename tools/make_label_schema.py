@@ -4,8 +4,11 @@
 The schema tells a general-purpose labelling tool what to label: the classes in
 key order, each one's key, colour and definition, and a short guide. It is made
 from the sources the desktop tool already uses, so the two cannot drift apart:
-- class order, keys and colours: tools/label_segments.py
+- class order, keys, colours and the stage list: tools/label_segments.py
 - definitions and the guide: docs/SCENE_CLASSES.md
+- example frames: label_format/schemas/runitback/examples.json, which lists
+  images in that folder. Only images the owner approved are listed there,
+  since the repo is public and the frames come from tournament broadcasts.
 
 Usage:
     .venv/bin/python tools/make_label_schema.py           # write the schema
@@ -25,11 +28,20 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from label_segments import CLASS_COLORS, CLASS_KEYS, SCENE_CLASSES  # noqa: E402
+from label_segments import (  # noqa: E402
+    CLASS_COLORS,
+    CLASS_KEYS,
+    SCENE_CLASSES,
+    STAGE_KEY,
+    STAGES,
+    UNKNOWN_STAGE,
+)
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFINITIONS = ROOT / "docs" / "SCENE_CLASSES.md"
 SCHEMA_PATH = ROOT / "label_format" / "schemas" / "runitback.json"
+# Example frames: {class: [{"image", "caption", "credit"}]}, images relative to the schema file.
+EXAMPLES_PATH = SCHEMA_PATH.parent / "runitback" / "examples.json"
 SCHEMA_FORMAT = 1
 # Sections of SCENE_CLASSES.md shown as the labelling guide, in this order.
 GUIDE_SECTIONS = ("Terms", "How a frame is classified")
@@ -88,8 +100,26 @@ def parse_definitions(text: str) -> tuple[dict[str, str], str]:
     return definitions, "\n\n".join(guide)
 
 
-def build_schema(definitions_text: str) -> dict:
+def load_examples(path: Path = EXAMPLES_PATH) -> dict[str, list[dict]]:
+    """Each class's example frames. Every listed image must exist."""
+    if not path.exists():
+        return {}
+    examples = json.loads(path.read_text())
+    unknown = [c for c in examples if c not in SCENE_CLASSES]
+    if unknown:
+        raise ValueError(f"{path}: unknown classes {unknown}")
+    for items in examples.values():
+        for item in items:
+            if set(item) != {"image", "caption", "credit"}:
+                raise ValueError(f"{path}: each example needs exactly image, caption and credit: {item}")
+            if not (SCHEMA_PATH.parent / item["image"]).is_file():
+                raise ValueError(f"{path}: {item['image']} does not exist")
+    return examples
+
+
+def build_schema(definitions_text: str, examples: dict[str, list[dict]] | None = None) -> dict:
     definitions, guide = parse_definitions(definitions_text)
+    examples = load_examples() if examples is None else examples
     missing = [c for c in SCENE_CLASSES if c not in definitions]
     extra = [c for c in definitions if c not in SCENE_CLASSES]
     if missing or extra:
@@ -100,10 +130,22 @@ def build_schema(definitions_text: str) -> dict:
         "project": "RunItBack",
         "description": "Scene classes of Super Smash Bros. Ultimate gameplay, labelled per game of a set.",
         "group_name": "game",
-        "generated_from": ["tools/label_segments.py", "docs/SCENE_CLASSES.md"],
+        "generated_from": ["tools/label_segments.py", "docs/SCENE_CLASSES.md",
+                           "label_format/schemas/runitback/examples.json"],
         "classes": [
-            {"id": c, "key": CLASS_KEYS[c], "color": CLASS_COLORS[c], "definition": definitions[c]}
+            {"id": c, "key": CLASS_KEYS[c], "color": CLASS_COLORS[c], "definition": definitions[c],
+             "examples": examples.get(c, [])}
             for c in SCENE_CLASSES
+        ],
+        "group_fields": [
+            {
+                "id": "stage",
+                "name": "Stage",
+                "key": STAGE_KEY,
+                "default": UNKNOWN_STAGE,
+                "values": [{"id": UNKNOWN_STAGE, "name": "Unknown"}]
+                + [{"id": k, "name": v} for k, v in STAGES.items()],
+            }
         ],
         "guide": guide,
     }
