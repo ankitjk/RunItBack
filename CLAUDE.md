@@ -67,6 +67,8 @@ are in docs/ARCHITECTURE.md.
 4. Commit. The message must end with an issue line, above `Co-Authored-By`:
    `Fixes: ISSUE-001`, `Found: ISSUE-012`, or `Issues: none`.
    `scripts/hooks/commit-msg` rejects a line that does not match `docs/ISSUES.md`.
+5. Push a branch and open a pull request; the owner merges. `main` is protected:
+   direct pushes are refused, and the `fast-tests` check must pass.
 
 Scale the record to the change: a typo gets one bullet and `Issues: none`.
 

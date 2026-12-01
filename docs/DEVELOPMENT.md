@@ -8,6 +8,13 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### November 30, 2026 - Branch Protection Noted
+
+**Minor:**
+- Branch protection is on for `main` (set through the GitHub API by the runitback-labeler session at the owner's request): a pull request is required, the `fast-tests` check must pass, admins included, and force pushes and branch deletion are blocked. `CLAUDE.md` workflow step 5 says so, and a comment on the `fast-tests` job in `.github/workflows/tests.yml` warns that renaming it blocks every merge until the protection is updated too.
+
+---
+
 ### November 30, 2026 - Schema: Stage Field and Example Frames; Web-Labeller Game Fields Decided
 
 **Session Goal:** answer the web-labeller session's four format questions in the contract (`label_format/`).
