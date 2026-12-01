@@ -105,3 +105,28 @@ def test_the_schema_matches_the_label_tool():
     assert [c["id"] for c in schema["classes"]] == ls.SCENE_CLASSES
     assert [c["key"] for c in schema["classes"]][:10] == [str(i) for i in range(10)]
     assert len({c["key"] for c in schema["classes"]}) == len(schema["classes"])
+
+
+def test_the_stage_list_matches_the_analysis_code():
+    from runitback.cv.stage_detector import Stage
+
+    assert list(ls.STAGES) == [s.value for s in Stage if s.value != ls.UNKNOWN_STAGE]
+    assert {k: v for k, v in ls.STAGES.items()} == {s.value: s.display_name for s in Stage if s.value != "unknown"}
+
+
+def test_the_schema_group_fields_are_usable():
+    schema = json.loads((ROOT / "label_format" / "schemas" / "runitback.json").read_text())
+    class_keys = {c["key"] for c in schema["classes"]}
+    for field in schema["group_fields"]:
+        assert field["key"] not in class_keys, f"{field['id']} key {field['key']} is a class key"
+        assert field["default"] in [v["id"] for v in field["values"]]
+    stage = next(f for f in schema["group_fields"] if f["id"] == "stage")
+    assert [v["id"] for v in stage["values"]] == [ls.UNKNOWN_STAGE, *ls.STAGES]
+
+
+def test_every_listed_example_image_exists():
+    schema_dir = ROOT / "label_format" / "schemas"
+    schema = json.loads((schema_dir / "runitback.json").read_text())
+    for c in schema["classes"]:
+        for example in c["examples"]:
+            assert (schema_dir / example["image"]).is_file(), example["image"]

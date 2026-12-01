@@ -67,6 +67,21 @@ CLASS_COLORS = {
     "finishing_blow": "#B71C1C",     # dark red: the red flash
 }
 
+# The stage, set once per game (key T). Tournament-legal stages, matching
+# runitback/cv/stage_detector.py's Stage (a test checks). "unknown" when not set.
+UNKNOWN_STAGE = "unknown"
+STAGE_KEY = "T"
+STAGES = {
+    "small_battlefield": "Small Battlefield",
+    "battlefield": "Battlefield",
+    "final_destination": "Final Destination",
+    "town_and_city": "Town and City",
+    "smashville": "Smashville",
+    "hollow_bastion": "Hollow Bastion",
+    "kalos_pokemon_league": "Kalos Pokemon League",
+    "pokemon_stadium_2": "Pokemon Stadium 2",
+}
+
 # Training videos' labels, and gold videos' labels. A gold video is test data
 # only: one game hand-labelled blind, never trained on (plan step 4). Keeping
 # the two in separate folders means training, which reads raw_labels, never
@@ -126,7 +141,7 @@ class SegmentLabel:
 class GameLabels:
     """Labels for a single game within a video."""
     game_number: int
-    stage: str = "unknown"
+    stage: str = UNKNOWN_STAGE
     start_sec: float = 0.0
     end_sec: float = 0.0
     labels: list[SegmentLabel] = field(default_factory=list)
@@ -178,7 +193,7 @@ class VideoLabels:
             ]
             games.append(GameLabels(
                 game_number=g["game_number"],
-                stage=g.get("stage", "unknown"),
+                stage=g.get("stage", UNKNOWN_STAGE),
                 start_sec=g.get("start_sec", 0.0),
                 end_sec=g.get("end_sec", 0.0),
                 labels=labels,
