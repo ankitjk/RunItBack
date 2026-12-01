@@ -2,11 +2,40 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** November 30, 2026
+**Last Updated:** December 1, 2026
 
 ---
 
 ## Changelog
+
+### December 1, 2026 - Import Checks for Label Files from Outside
+
+**Session Goal:** check a label file from the web labeller before it reaches `raw_labels/` or `gold_labels/`, with the checks fixed as shared cases.
+
+**Problem:**
+- Community files will arrive from the web labeller, and nothing checked them. A gold file imported as training would leak the yardstick into training, and the false 92% came from that kind of leak. A file labelled on a different download of the video would show up as bad accuracy instead of a refusal.
+
+**Changes:**
+- `tools/import_labels.py` (new) - `import_labels.py <file> --as training|gold [--force]`. `check_label_file()` returns every problem, each with a code, so the web labeller can give the same answer. It refuses:
+  - a class outside the schema, and overlapping segments;
+  - a role contradicting `--as`;
+  - a `video_id` that is not the file name, case included;
+  - an email in `labelled_by`;
+  - fps/resolution missing unless every game is YouTube mode, and `duration_sec` always required;
+  - fps off by more than 0.01, resolution different at all, or duration off by more than 1.0s. The browser reports the container length and may round it in YouTube mode, while a trimmed download is off by more;
+  - for gold, any game labelled in YouTube mode.
+
+  A gold game counts with at most 2.0s unlabelled. An unfinished or empty gold game is kept and listed as not counting, not refused, because the owner's gold files hold unlabelled placeholder games. The import also refuses a video already on the other side and an existing file without `--force`. The file is written unchanged except for `role` and `video_path`.
+- `label_format/cases/import/` (20 cases) and the `cases/import` section of `label_format/README.md` - each case names the exact set of codes expected. "Not covered yet" now lists only the comparison of two files.
+- `tests/test_label_format.py` - runs the import cases. `tests/test_import_labels.py` (new) - the writing side: role and `video_path` set, unknown fields and unrounded numbers kept, the other-side and overwrite refusals, nothing written on refusal, and the live label files passing the class and overlap checks.
+- `CLAUDE.md` code map, `docs/ARCHITECTURE.md` - the import tool. The plan's label-format note says the import checks are done.
+
+**Results:**
+- `tests/test_label_format.py` and `tests/test_import_labels.py`: 62 passed. A case changed to expect nothing fails.
+- CLI on a copy of `XUkRx6CpL04`'s labels against the cached video (60 fps, 646.42s, 1920x1080): `--as gold` was refused because the training file exists, and `--as training` was refused because the file exists. Nothing was written. No accepted import was run against the real data folders, since that would replace a real file; the accepted path is covered by the tests in a temporary folder.
+- runitback-labeler now runs the 8 round-trip cases from a hashed copy pinned to a RunItBack commit. All pass, uncommitted there.
+
+---
 
 ### November 30, 2026 - Branch Protection Noted
 
@@ -1602,7 +1631,8 @@ and runitback-labeler all read and write it, and none can import another's code,
 so the rules are fixed by **shared test cases stored as data files** (input
 file, edit, expected file) that each side runs. *(Started 2026-11-30 in
 `label_format/`: the editing rules and round trips, and RunItBack's schema. The
-import checks below and the comparison method are not cases yet.)*
+comparison method is not cases yet. The import checks were added 2026-12-01:
+`tools/import_labels.py` and `label_format/cases/import/`.)*
 - `format` at the top level. Unknown fields survive load and save at all three
   levels: segment, game (`produced_by`, `status`, bounds fields) and file
   (`role`, `format`), so a later review mode cannot lose draft fields.

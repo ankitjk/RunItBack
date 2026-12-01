@@ -21,6 +21,9 @@ sys.path.insert(0, str(ROOT / "tools"))
 spec = importlib.util.spec_from_file_location("label_segments", ROOT / "tools" / "label_segments.py")
 ls = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(ls)
+spec = importlib.util.spec_from_file_location("import_labels", ROOT / "tools" / "import_labels.py")
+imp = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(imp)
 
 
 def _cases(folder: str):
@@ -87,6 +90,16 @@ def test_roundtrip_case(case):
     saved = ls.VideoLabels.from_dict(json.loads(json.dumps(case["file"]))).to_dict()
     expected = case.get("saved", case["file"])
     assert same(saved, expected), f"{case['rule']}\n got:      {saved}\n expected: {expected}"
+
+
+@pytest.mark.parametrize("case", _cases("import"))
+def test_import_case(case):
+    problems = imp.check_label_file(json.loads(json.dumps(case["file"])), case["file_name"], case["import_as"],
+                                    case["video"], imp.schema_classes())
+    codes = sorted({code for code, _ in problems})
+    assert codes == sorted(case["refused"]), f"{case['rule']}\n got: {problems}"
+    if "gold_games_counted" in case:
+        assert imp.gold_games_counted(case["file"]) == case["gold_games_counted"], case["rule"]
 
 
 def test_every_case_states_its_rule():
