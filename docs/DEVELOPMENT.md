@@ -26,6 +26,8 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 **Results:**
 - `.venv/bin/python -m pytest -m "not slow"`: 210 passed. Dry run with the 21 proposed stills in place: the schema lists them and the tests pass.
 
+**Follow-up (separate PR):** `label_format/schemas/runitback/` - 22 example stills across 12 classes, chosen from the three hand-labelled videos and approved by the owner, each with a caption and a channel credit (1.8 MB). The first `both_airborne` still was swapped for two where neither player is near a platform: near Battlefield's top platform, airborne players can look grounded. None yet for `both_on_ledge` (no clear frame) or `both_knocked_down` (never labelled).
+
 ---
 
 ### November 30, 2026 - Label Format Contract and Schema for the Web Labeller
