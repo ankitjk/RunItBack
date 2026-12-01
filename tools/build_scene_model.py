@@ -87,7 +87,7 @@ def default_run_name(test_game: str | None, test_video: str | None, no_test: boo
 def build(args: argparse.Namespace) -> Path:
     """Run the whole build. Returns the run folder."""
     # Nothing is held out unless a test game or video is named.
-    no_test = args.no_test or (args.test_game is None and args.test_video is None)
+    no_test = args.test_game is None and args.test_video is None
     run_dir = args.runs_dir / (args.name or default_run_name(args.test_game, args.test_video, no_test))
     if run_dir.exists():
         raise FileExistsError(f"{run_dir} already exists; choose another --name.")
@@ -182,12 +182,6 @@ def main() -> None:
     held_out.add_argument(
         "--test-video",
         help="Hold out every game of this video as the test set (needs another labeled video)",
-    )
-    held_out.add_argument(
-        "--no-test",
-        action="store_true",
-        help="Hold out nothing (the default): train on every labeled game and score the model on the "
-        "gold set instead",
     )
     parser.add_argument("--name", help="Run folder name under --runs-dir. Default: date, time and held-out set")
     parser.add_argument("--runs-dir", type=Path, default=RUNS_DIR, help="Folder that holds run folders")

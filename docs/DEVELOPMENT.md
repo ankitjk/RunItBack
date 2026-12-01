@@ -8,6 +8,26 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### December 1, 2026 - Duplicates Removed After a Bloat Review
+
+**Session Goal:** remove what a read-only review of the week's work found duplicated, here and in runitback-labeler. The owner chose which findings to act on.
+
+**Changes:**
+- `tests/test_label_segments.py` - removed 20 of 33 tests. Each pinned a rule that a case in `label_format/cases/` already pins: cut-around, trim, join, no join with a draft, delete, both edge moves, the refusals, fields kept on relabel, and the round trip. Kept the 13 a case cannot express: edits in a row, pieces not sharing one dict, the input left unchanged, joining only immediate neighbours, the real overlap from `XUkRx6CpL04`, legacy segments without `source`, real files, and the gold role. The docstring now says rules go in the cases.
+- Checked by mutation: 165 single changes to `tools/label_segments.py` (comparisons flipped, `and`/`or` swapped, conditions negated, constants changed, raises and returns removed), each run against the old tests and the new ones, both with the shared cases. One change was caught only by a removed test: an `and` turned to `or` in `overwrite`'s "already that class" check let a no-op relabel through when the segment had neighbours, which would split a draft segment into three. `label_format/cases/edits/label_already_that_class_refused.json` now has neighbours on both sides and a draft segment in the middle, so the case catches it. After that, old and new catch the same 129 of 165; the other 36 were missed by both before the change too.
+- `tests/test_game_detection.py` - removed `test_game_count`. `test_timestamp_accuracy` has asserted the exact game count since the GO!/GAME! times were added, and each test runs detection on all six benchmark sets. That saves about half of the 13.5 min the pair took.
+- `tools/build_scene_model.py`, `tools/extract_labeled_frames.py` - removed `--no-test`, which repeated `build_scene_model.py`'s default. `extract_labeled_frames.py` run on its own used to hold out the last game, unlike the build. It now holds out nothing unless `--test-game` or `--test-video` is given, matching the build. The docstring no longer says validation is the end of each game (it has been the middle since ISSUE-026). `tests/test_scene_splits.py` - a test of the extraction default; the build tests no longer pass the removed argument.
+- `tools/label_segments.py`, `tools/scene_labeler.py` (2), `runitback/cv/scene_classifier.py` - `game_end` comments said "until the white flash"; the definition changed on Nov 30 to the wipe to the results screen, which is not always a flash.
+
+**Results:**
+- `.venv/bin/python -m pytest -m "not slow"`: 216 passed (235 before: 20 removed, 1 added). The slow benchmark tests were not run: only `test_game_count` was removed from them, and the remaining test's assertions are unchanged.
+
+**Left Open:**
+- runitback-labeler was asked to sync `SCENE_CLASSES.md` with checksums instead of copying it by hand, test its class list against the schema, cut `PLAN.md`, remove the unbuilt context agent, and trim its `CLAUDE.md`.
+- Not acted on, by the owner's choice: the import cases' repeated text, the yt-dlp options written twice, the `game_bounds.py` docstring repeating ARCHITECTURE.md, and the labeller copying edit cases it does not run. `_hud_segments` (`runitback/cli.py:149`) may never fire; check it on the next benchmark run.
+
+---
+
 ### December 1, 2026 - Web Labeller: video_path and youtube_quality
 
 **Minor:**

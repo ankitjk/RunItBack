@@ -152,6 +152,18 @@ def test_no_test_trains_on_every_game_with_a_validation_block_in_each(three_game
     assert {f.group for f in splits["train"]} == {f.group for f in splits["val"]} == set(games)
 
 
+def test_extraction_holds_out_nothing_by_default_like_the_build(three_games, tmp_path, monkeypatch):
+    def split_with(*extra):
+        splits_dir = tmp_path / f"splits{len(extra)}"
+        monkeypatch.setattr(sys, "argv", ["extract_labeled_frames.py", "--splits-only", "--output-dir",
+                                          str(three_games), "--splits-dir", str(splits_dir), *extra])
+        elf.main()
+        return json.loads((splits_dir / "split_manifest.json").read_text())
+
+    assert split_with()["held_out"] == "none"
+    assert split_with("--test-game", "3")["held_out"] == "game"
+
+
 def test_no_test_works_with_one_game_and_refuses_a_named_test_game(tmp_path, three_games):
     _make_frames(tmp_path / "one", "XUkRx6CpL04", 1, 0, 100, "both_grounded")
     splits, _ = elf.assign_game_splits(elf.collect_frames(tmp_path / "one"), no_test=True)
@@ -342,7 +354,7 @@ def _build_args(tmp_path: Path, frames_dir: Path, **overrides):
     import argparse
 
     args = argparse.Namespace(
-        test_game=None, test_video=None, no_test=False, name="run1", runs_dir=tmp_path / "runs",
+        test_game=None, test_video=None, name="run1", runs_dir=tmp_path / "runs",
         labels_dir=tmp_path / "labels", frames_dir=frames_dir, splits_dir=tmp_path / "splits",
         reuse_frames=True, val_ratio=0.15, val_gap=5.0, keep_checkpoints=False,
         epochs=1, batch_size=2, lr=1e-4, weight_decay=0.05, label_smoothing=0.1, early_stopping=5,
@@ -404,7 +416,7 @@ def test_build_with_no_test_trains_on_every_game_and_records_no_test_score(three
                 "test_metrics": None}
 
     monkeypatch.setattr(bsm.tsc, "train_model", fake_train)
-    run_dir = bsm.build(_build_args(tmp_path, three_games, no_test=True))
+    run_dir = bsm.build(_build_args(tmp_path, three_games))
     run = json.loads((run_dir / "run.json").read_text())
     assert run["split"]["held_out"] == "none" and run["split"]["test_games"] == []
     assert len(run["split"]["train_games"]) == 3 and run["test"] is None
@@ -491,7 +503,7 @@ def test_the_seed_is_passed_to_training_and_recorded(three_games, tmp_path, monk
                 "seed": kwargs["seed"]}
 
     monkeypatch.setattr(bsm.tsc, "train_model", fake_train)
-    run_dir = bsm.build(_build_args(tmp_path, three_games, no_test=True, seed=3))
+    run_dir = bsm.build(_build_args(tmp_path, three_games, seed=3))
     run = json.loads((run_dir / "run.json").read_text())
     assert seen["seed"] == 3
     assert run["training"]["options"]["seed"] == 3 and run["training"]["seed"] == 3
