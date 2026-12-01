@@ -8,6 +8,8 @@ on:
   pull_request:
 
 jobs:
+  # Branch protection on main requires a check named fast-tests. Renaming this job
+  # blocks every merge until the required check is renamed in the protection too.
   fast-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 20
