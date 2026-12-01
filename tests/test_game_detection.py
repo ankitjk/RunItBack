@@ -437,29 +437,6 @@ class TestGameDetection:
 
     @pytest.mark.slow
     @pytest.mark.parametrize("test_video", TEST_VIDEOS, ids=lambda v: v.video_id)
-    def test_game_count(self, test_video: TestVideo):
-        """Test that the correct number of games is detected."""
-        from runitback.cli import detect_games
-        from runitback.config import settings
-        from runitback.video.downloader import download_video
-        from runitback.video.frame_extractor import extract_frames
-
-        # Download video
-        video_path = download_video(test_video.url, cache_dir=settings.cache_dir)
-
-        # Extract frames
-        frames = list(extract_frames(video_path, interval_sec=0.5))
-
-        # Detect games
-        games = detect_games(frames)
-
-        assert len(games) == len(test_video.expected_games), (
-            f"Expected {len(test_video.expected_games)} games, "
-            f"got {len(games)} for {test_video.video_id}"
-        )
-
-    @pytest.mark.slow
-    @pytest.mark.parametrize("test_video", TEST_VIDEOS, ids=lambda v: v.video_id)
     def test_stage_detection(self, test_video: TestVideo):
         """Test that stages are correctly detected for each game."""
         from runitback.cli import detect_games
@@ -485,7 +462,7 @@ class TestGameDetection:
     @pytest.mark.slow
     @pytest.mark.parametrize("test_video", TEST_VIDEOS, ids=lambda v: v.video_id)
     def test_timestamp_accuracy(self, test_video: TestVideo):
-        """Each game starts at its GO! and ends at its GAME!, within 2s."""
+        """The exact number of games, each starting at its GO! and ending at its GAME!, within 2s."""
         from runitback.cli import detect_games
         from runitback.config import settings
         from runitback.game_bounds import FRAME_INTERVAL_SEC, FRAMES_KEPT_AFTER_GAME

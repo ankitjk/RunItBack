@@ -21,10 +21,11 @@ Examples:
     # Re-split already-extracted frames, holding out game 2 as the test set
     python tools/extract_labeled_frames.py --splits-only --test-game 2
 
-Splits are made by game (default): one whole game is the test set, and the end
-of each other game is the validation set. Frames 0.5s apart are near-duplicates,
-so a random frame split (--split-by frame, kept for comparison) leaks and
-overstates accuracy.
+Splits are made by game (default): a block from the middle of each game is the
+validation set, and no game is held out as a test set unless --test-game or
+--test-video names one (models are scored on the gold set instead). Frames 0.5s
+apart are near-duplicates, so a random frame split (--split-by frame, kept for
+comparison) leaks and overstates accuracy.
 """
 
 import argparse
@@ -363,7 +364,7 @@ def assign_game_splits(
     if test_game is not None and test_video is not None:
         raise ValueError("Hold out a game or a video, not both.")
     if no_test and (test_game is not None or test_video is not None):
-        raise ValueError("--no-test holds out nothing; do not also name a test game or video.")
+        raise ValueError("no_test holds out nothing; do not also name a test game or video.")
     groups = sorted({f.group for f in frames}, key=lambda g: (g.rsplit(":", 1)[0], int(g.rsplit(":", 1)[1])))
     if not groups:
         raise ValueError("No labeled frames to split.")
@@ -460,7 +461,7 @@ def create_train_val_test_splits(
         splits, manifest = assign_game_splits(frames, test_game, val_ratio, val_gap_secs, test_video, no_test)
     elif split_by == "frame":
         if no_test:
-            raise ValueError("--no-test needs the game split")
+            raise ValueError("holding out nothing needs the game split")
         splits, manifest = assign_frame_splits(frames, train_ratio, val_ratio, seed)
     else:
         raise ValueError(f"split_by must be 'game' or 'frame', not {split_by!r}")
@@ -494,7 +495,7 @@ def print_split_statistics(split_stats: dict, splits_dir: Path) -> None:
         if manifest["test_games"]:
             print(f"  test (held-out {manifest['held_out']}): {', '.join(manifest['test_games'])}")
         else:
-            print("  test: none held out (--no-test); score this model on the gold set")
+            print("  test: none held out; score this model on the gold set")
         print(f"  train/val:       {', '.join(manifest['train_games'])}")
         print(f"  dropped {manifest['dropped_gap_frames']} frames in the {manifest['val_gap_secs']}s gap before val")
     else:
@@ -618,16 +619,11 @@ def main():
     held_out.add_argument(
         "--test-game",
         help="Game to hold out as the test set: '3', or 'VIDEO_ID:3' when several videos "
-        "are labeled. Default: the last game",
+        "are labeled. Default (game split): hold out nothing, as tools/build_scene_model.py does",
     )
     held_out.add_argument(
         "--test-video",
         help="Hold out every game of this video as the test set (needs another labeled video)",
-    )
-    held_out.add_argument(
-        "--no-test",
-        action="store_true",
-        help="Hold out nothing: train on every game and score on the gold set instead (game split only)",
     )
     parser.add_argument(
         "--train-ratio",
@@ -654,6 +650,9 @@ def main():
         help="Re-split frames already in --output-dir without extracting from video again",
     )
     args = parser.parse_args()
+    # As in tools/build_scene_model.py: nothing is held out unless a test game or
+    # video is named, and models are scored on the gold set instead.
+    no_test = args.split_by == "game" and args.test_game is None and args.test_video is None
 
     if args.splits_only:
         print(f"Re-splitting frames in {args.output_dir} (split by {args.split_by})")
@@ -666,7 +665,7 @@ def main():
             val_ratio=args.val_ratio,
             val_gap_secs=args.val_gap,
             test_video=args.test_video,
-            no_test=args.no_test,
+            no_test=no_test,
         )
         print_split_statistics(split_stats, args.splits_dir)
         return
@@ -696,7 +695,7 @@ def main():
             val_ratio=args.val_ratio,
             val_gap_secs=args.val_gap,
             test_video=args.test_video,
-            no_test=args.no_test,
+            no_test=no_test,
         )
 
     # Print statistics

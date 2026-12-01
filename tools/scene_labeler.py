@@ -86,7 +86,7 @@ Scene Classes (full definitions and tie-breaks: docs/SCENE_CLASSES.md):
     9: both_knocked_down - Both knocked down or teching
     R: respawning        - KO flash or star KO, angel platform, stock count
     P: pre_game          - Entrances and countdown, until the first frame of GO!
-    X: game_end          - GAME! or TIME! screen, until the white flash to results
+    X: game_end          - GAME! or TIME! screen, until the wipe to results
     F: finishing_blow    - The final-stock red flash, from its first frame until gone
     The whole-screen classes (non_gameplay, pre_game, game_end, finishing_blow)
     are checked first. Otherwise, when the players' states differ, the
@@ -277,7 +277,7 @@ class SceneState(Enum):
     BOTH_KNOCKED_DOWN = "both_knocked_down"
     RESPAWNING = "respawning"  # KO flash or star KO, respawn platform, stock count
     PRE_GAME = "pre_game"  # Entrances and countdown, until GO!
-    GAME_END = "game_end"  # GAME! or TIME! screen, until the white flash
+    GAME_END = "game_end"  # GAME! or TIME! screen, until the wipe to results
     FINISHING_BLOW = "finishing_blow"  # The final-stock red flash
 
 

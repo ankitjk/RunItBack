@@ -38,7 +38,7 @@ SCENE_CLASSES = [
     "both_knocked_down",
     "respawning",
     "pre_game",        # added 2026-11-26: entrances and countdown, until GO!
-    "game_end",        # added 2026-11-26: GAME! or TIME! screen, until the white flash
+    "game_end",        # added 2026-11-26: GAME! or TIME! screen, until the wipe to results
     "finishing_blow",  # added 2026-11-26: the final-stock red flash
 ]
 

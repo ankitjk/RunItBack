@@ -75,7 +75,7 @@ class SceneState(Enum):
 
     # Whole-screen states (added 2026-11-26; docs/SCENE_CLASSES.md)
     PRE_GAME = "pre_game"  # Entrances and countdown, until GO!
-    GAME_END = "game_end"  # GAME! or TIME! screen, until the white flash
+    GAME_END = "game_end"  # GAME! or TIME! screen, until the wipe to results
     FINISHING_BLOW = "finishing_blow"  # The final-stock red flash
 
     # Fallback
