@@ -114,6 +114,27 @@ A refused edit has `"refused": true` and no `after`.
 `cases/roundtrip/*.json`: `{"rule", "file", "saved"}`. Load `file`, save it, and
 compare with `saved`, or with `file` itself when `saved` is absent.
 
+`cases/import/*.json`: the checks RunItBack makes before it imports a file
+(`tools/import_labels.py`), against RunItBack's schema:
+
+```json
+{
+  "rule": "...",
+  "import_as": "training",
+  "file_name": "abcDEF12345.json",
+  "video": {"fps": 60.0, "duration_sec": 120.0, "resolution": [1920, 1080]},
+  "file": {label file},
+  "refused": ["fps_mismatch"],
+  "gold_games_counted": [1, 2]
+}
+```
+
+`video` is RunItBack's copy of the video. `refused` is the set of problem codes
+the file must get, every one, not just the first; empty means it is imported.
+`gold_games_counted`, when present, lists the games that count as gold. The
+codes and what each refuses are listed at the top of `tools/import_labels.py`.
+The web labeller can run these to warn before a file is sent.
+
 **A runner** applies each case and compares the result with the expected value
 **structurally**: key order is ignored, and numbers are equal within 1e-6.
 After an edit it also checks that no two segments overlap.
@@ -146,10 +167,5 @@ listed.
 
 ## Not covered yet
 
-- Checks on import into RunItBack, which will get cases here: a class outside
-  the schema is refused; a gold file is never imported as training; a gold game
-  counts as labelled only with at most 2.0s unlabelled; `video_id` equals the
-  file name; `fps`, `duration_sec` and `resolution` must match RunItBack's
-  copy of the video.
 - Comparing two label files (agreement between labellers): the method is in
   `docs/DEVELOPMENT.md` ("Comparing two label files"), with one pinned case.
