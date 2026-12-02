@@ -2,11 +2,23 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** December 1, 2026
+**Last Updated:** December 2, 2026
 
 ---
 
 ## Changelog
+
+### December 2, 2026 - Web Labeller Is Now RunItBack's Own
+
+**Changes:**
+- `label_format/README.md`, `docs/ARCHITECTURE.md`, `tools/make_label_schema.py` (docstring), the web-labeller plan under Future Improvements - they called the web labeller general-purpose. The owner made it RunItBack's labeller for Smash sets on 2026-12-02 (web-labeler pull request 9). Nothing in the format, the cases, the schema or the import changes: it still reads the classes from the schema.
+- `label_format/README.md`, `docs/ARCHITECTURE.md` - the schema's path is now a published address. The web labeller has it built in and loads `label_format/schemas/runitback.json` and the example frames from `main` each time labelling starts, so moving either breaks the page and a merge to `main` reaches labellers at once. Checked on 2026-12-02: the schema and one example frame both load from that address.
+- Plan step 10 (generalise the label tool) - now a consideration, not planned work. The desktop tool could take that role; the owner has not decided it will.
+
+**Results:**
+- Docs and one docstring only. `.venv/bin/python -m pytest -m "not slow"`: 216 passed. `scripts/check_docs.py` passes.
+
+---
 
 ### December 1, 2026 - Duplicates Removed After a Bloat Review
 
@@ -1621,6 +1633,8 @@ game 3, 41% of game time was accepted that way and 22% of it was wrong). So:
    - After each retrain, score the gold set: a model trained on drafts must
      beat the one before it there, or the drafts' errors are winning.
 10. **Generalise** the label tool and training beyond this class set and project.
+    A consideration, not planned work. The desktop tool (`scene_labeler.py`)
+    could take this role; the web labeller no longer does (2026-12-02, below).
 
 ### Community labelling: a web labeller (planned 2026-11-29)
 
@@ -1631,13 +1645,14 @@ draft-and-review workflow (`runitback-labeler` plus the review screen, steps
 no draft, and send the label file to the owner. If the draft workflow opens to
 everyone later, the web labeller gains a review mode (step 8's screen).
 
-**A separate repo, not part of RunItBack.** It is a general-purpose video
-labeller (step 10), hosted on GitHub Pages, named clearly apart from
-`runitback-labeler`. It knows nothing about Smash: a per-project **schema
-file** gives the classes, their keys, colours and definitions, and what a group
-is called (RunItBack: the 14 classes, "games"). RunItBack keeps the
-Smash-specific parts: its schema, a validator, the import into `raw_labels/` or
-`gold_labels/`, and training.
+**A separate repo, not part of RunItBack.** It is RunItBack's labeller for
+Smash sets, hosted on GitHub Pages, named clearly apart from
+`runitback-labeler`. It was planned and first built as a general-purpose tool;
+the owner made it RunItBack's own on 2026-12-02. It may name RunItBack and
+Smash, but no class is written in its code: RunItBack's **schema file**, built
+in by address, gives the classes, their keys, colours and definitions, and
+what a group is called (the 14 classes, "games"). RunItBack keeps its schema,
+a validator, the import into `raw_labels/` or `gold_labels/`, and training.
 
 **Two video modes, same keys and same file format.**
 - **YouTube:** paste a link, label over the embedded player. Easiest, but
