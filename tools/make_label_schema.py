@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Write RunItBack's label schema for the web labeller: label_format/schemas/runitback.json.
 
-The schema tells a general-purpose labelling tool what to label: the classes in
+The schema tells a labelling tool what to label, so no class is written in the tool: the classes in
 key order, each one's key, colour and definition, and a short guide. It is made
 from the sources the desktop tool already uses, so the two cannot drift apart:
 - class order, keys, colours and the stage list: tools/label_segments.py
