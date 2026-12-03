@@ -15,6 +15,9 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - `label_format/README.md`, `docs/ARCHITECTURE.md` - the schema's path is now a published address. The web labeller has it built in and loads `label_format/schemas/runitback.json` and the example frames from `main` each time labelling starts, so moving either breaks the page and a merge to `main` reaches labellers at once. Checked on 2026-12-02: the schema and one example frame both load from that address.
 - Plan step 10 (generalise the label tool) - now a consideration, not planned work. The desktop tool could take that role; the owner has not decided it will.
 
+**Minor:**
+- `label_format/README.md` (runner table), the web-labeller plan - the web labeller's repo was renamed from `web-labeler` to `runitback-web-labeler` on 2026-12-02. Earlier changelog entries keep the old name; GitHub redirects it. The plan also gives the site's public address, live since the same day.
+
 **Results:**
 - Docs and one docstring only. `.venv/bin/python -m pytest -m "not slow"`: 216 passed. `scripts/check_docs.py` passes.
 
@@ -1646,8 +1649,9 @@ no draft, and send the label file to the owner. If the draft workflow opens to
 everyone later, the web labeller gains a review mode (step 8's screen).
 
 **A separate repo, not part of RunItBack.** It is RunItBack's labeller for
-Smash sets, hosted on GitHub Pages, named clearly apart from
-`runitback-labeler`. It was planned and first built as a general-purpose tool;
+Smash sets, hosted on GitHub Pages at
+https://ankitjk.github.io/runitback-web-labeler/ (public since 2026-12-02). Its repo is `runitback-web-labeler` (renamed from
+`web-labeler` on 2026-12-02), apart from `runitback-labeler`. It was planned and first built as a general-purpose tool;
 the owner made it RunItBack's own on 2026-12-02. It may name RunItBack and
 Smash, but no class is written in its code: RunItBack's **schema file**, built
 in by address, gives the classes, their keys, colours and definitions, and
