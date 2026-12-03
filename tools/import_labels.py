@@ -31,6 +31,10 @@ Refused, by code:
   times may not line up with RunItBack's frames.
 - gold_youtube_mode: a game of a gold import was labelled in YouTube mode, where
   times are approximate. Gold is the yardstick, so it is labelled frame-exact.
+- benchmark_video: a training import of a video RunItBack's detection is
+  measured on (tools/make_video_list.py lists them). Stock-loss detection uses
+  the scene classifier, so training on a benchmark set would inflate the
+  benchmark. Such a video may be imported as gold, which is never trained on.
 
 Not refused, but reported for a gold import: which games count as gold. A gold
 game counts only when its labels cover it with at most GOLD_MAX_UNLABELLED_SEC
@@ -42,10 +46,12 @@ from __future__ import annotations
 import argparse
 import json
 import sys
+from collections.abc import Iterable
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import make_video_list  # noqa: E402
 from label_segments import EPS, GOLD_LABELS_DIR, TRAINING_LABELS_DIR  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -89,10 +95,12 @@ def gold_games_counted(data: dict) -> list[int]:
             if g.get("labels") and unlabelled_sec(g) <= GOLD_MAX_UNLABELLED_SEC + EPS]
 
 
-def check_label_file(data: dict, file_name: str, role: str, video: dict, classes: list[str]) -> list[tuple[str, str]]:
+def check_label_file(data: dict, file_name: str, role: str, video: dict, classes: list[str],
+                     benchmark_video_ids: Iterable[str] = ()) -> list[tuple[str, str]]:
     """Every reason to refuse importing `data` as `role`: a list of (code, message), empty if none.
 
     `video` is RunItBack's copy: {"fps", "duration_sec", "resolution"}.
+    `benchmark_video_ids` are the ids of the videos RunItBack is measured on.
     """
     if role not in ROLES:
         raise ValueError(f"role must be one of {ROLES}, not {role!r}")
@@ -146,19 +154,24 @@ def check_label_file(data: dict, file_name: str, role: str, video: dict, classes
             if g.get("mode") == "youtube":
                 problems.append(("gold_youtube_mode", f"game {g['game_number']} was labelled in YouTube mode; "
                                  "gold is labelled frame-exact"))
+    if role == "training" and data.get("video_id") in set(benchmark_video_ids):
+        problems.append(("benchmark_video", f"{data.get('video_id')} is a video RunItBack is measured on; "
+                         "it is never trained on (it may be imported as gold)"))
     return problems
 
 
 def import_file(path: Path, role: str, video: dict, video_path: str, training_dir: Path = TRAINING_LABELS_DIR,
                 gold_dir: Path = GOLD_LABELS_DIR, force: bool = False,
-                classes: list[str] | None = None) -> tuple[Path, dict]:
+                classes: list[str] | None = None,
+                benchmark_video_ids: Iterable[str] | None = None) -> tuple[Path, dict]:
     """Check `path` and write it to its folder. Returns (written path, written data).
 
     Raises ValueError, naming every problem, if the file is refused.
     """
     data = json.loads(path.read_text())
-    problems = [msg for _, msg in check_label_file(data, path.name, role, video,
-                                                     schema_classes() if classes is None else classes)]
+    problems = [msg for _, msg in check_label_file(
+        data, path.name, role, video, schema_classes() if classes is None else classes,
+        make_video_list.benchmark_video_ids() if benchmark_video_ids is None else benchmark_video_ids)]
     video_id = data.get("video_id", path.stem)
     own, other = (gold_dir, training_dir) if role == "gold" else (training_dir, gold_dir)
     if (other / f"{video_id}.json").exists():
@@ -200,6 +213,7 @@ def main() -> None:
     except ValueError as e:
         sys.exit(f"Refused {args.file}:\n{e}")
     print(f"Wrote {out} ({args.role}).")
+    print("Run tools/make_video_list.py: the list of videos not to label has changed.")
     if args.role == "gold":
         counted = gold_games_counted(data)
         for g in data["games"]:

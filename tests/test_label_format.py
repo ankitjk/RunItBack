@@ -95,7 +95,7 @@ def test_roundtrip_case(case):
 @pytest.mark.parametrize("case", _cases("import"))
 def test_import_case(case):
     problems = imp.check_label_file(json.loads(json.dumps(case["file"])), case["file_name"], case["import_as"],
-                                    case["video"], imp.schema_classes())
+                                    case["video"], imp.schema_classes(), case.get("benchmark_video_ids", []))
     codes = sorted({code for code, _ in problems})
     assert codes == sorted(case["refused"]), f"{case['rule']}\n got: {problems}"
     if "gold_games_counted" in case:
