@@ -21,7 +21,8 @@ CACHE_PATH = ".video_cache/abcDEF12345.mp4"
 def _file(tmp_path, **top):
     data = {"video_id": "abcDEF12345", "video_path": "C:/Users/someone/abcDEF12345.mp4", "format": 1,
             "fps": 60.0, "duration_sec": 60.0, "resolution": [1920, 1080],
-            "games": [{"game_number": 1, "stage": "unknown", "start_sec": 0.0, "end_sec": 60.0,
+            "games": [{"game_number": 1, "stage": "battlefield", "character_p1": "ken", "character_p2": "sonic",
+                       "start_sec": 0.0, "end_sec": 60.0,
                        "labels": [{"start_sec": 0.0, "end_sec": 60.0, "class": "both_grounded",
                                    "source": "human"}],
                        "mode": "local", "labelled_by": ["handle-one"]}],
@@ -52,7 +53,10 @@ def test_import_refuses_a_video_already_on_the_other_side(tmp_path):
     gold.mkdir()
     (gold / "abcDEF12345.json").write_text("{}")
     with pytest.raises(ValueError, match="training or gold, never both"):
-        imp.import_file(_file(tmp_path), "training", VIDEO, CACHE_PATH, training, gold)
+        imp.import_file(_file(tmp_path, games=[{
+            "game_number": 1, "stage": "battlefield", "character_p2": "sonic", "start_sec": 0.0, "end_sec": 60.0,
+            "labels": [{"start_sec": 0.0, "end_sec": 60.0, "class": "both_grounded", "source": "human"}],
+            "mode": "local", "labelled_by": ["handle-one"]}]), "training", VIDEO, CACHE_PATH, training, gold)
     assert not (training / "abcDEF12345.json").exists()
 
 
@@ -108,3 +112,27 @@ def test_existing_label_files_pass_the_class_and_overlap_checks():
                                         imp.schema_classes())
         codes = {c for c, _ in problems} - {"video_properties_missing", "duration_mismatch"}
         assert not codes, (path.name, problems)
+
+
+@pytest.mark.xfail(strict=True, reason="The five games labelled before the fields existed have no characters, and "
+                   "the two gold games no stage. The owner is supplying them; remove this mark when they are written.")
+def test_every_labelled_game_in_the_label_folders_has_its_stage_and_characters():
+    """The stage and both characters are required. The desktop tool saves straight into the
+    label folders and never refuses a save, so this is where a game with one unset is stopped."""
+    root = Path(__file__).resolve().parent.parent
+    fields = imp.schema_group_fields()
+    problems = [(path.name, message)
+                for path in sorted((root / "data" / "scene_classifier").glob("*_labels/*.json"))
+                for game in json.loads(path.read_text()).get("games", [])
+                for _, message in imp.field_problems(game, fields)]
+    assert not problems, problems
+
+
+def test_import_refuses_a_labelled_game_with_a_required_field_unset(tmp_path):
+    training, gold = _dirs(tmp_path)
+    with pytest.raises(ValueError, match="character_p1 is not set"):
+        imp.import_file(_file(tmp_path, games=[{
+            "game_number": 1, "stage": "battlefield", "character_p2": "sonic", "start_sec": 0.0, "end_sec": 60.0,
+            "labels": [{"start_sec": 0.0, "end_sec": 60.0, "class": "both_grounded", "source": "human"}],
+            "mode": "local", "labelled_by": ["handle-one"]}]), "training", VIDEO, CACHE_PATH, training, gold)
+    assert not (training / "abcDEF12345.json").exists()

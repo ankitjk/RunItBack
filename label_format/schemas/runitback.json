@@ -237,6 +237,7 @@
       "name": "Stage",
       "key": "T",
       "default": "unknown",
+      "required": true,
       "values": [
         {
           "id": "unknown",
@@ -273,6 +274,10 @@
         {
           "id": "pokemon_stadium_2",
           "name": "Pokemon Stadium 2"
+        },
+        {
+          "id": "other",
+          "name": "Other"
         }
       ]
     },
@@ -281,6 +286,7 @@
       "name": "Player 1 character (left)",
       "key": "Q",
       "default": "unknown",
+      "required": true,
       "values": [
         {
           "id": "unknown",
@@ -637,6 +643,7 @@
       "name": "Player 2 character (right)",
       "key": "W",
       "default": "unknown",
+      "required": true,
       "values": [
         {
           "id": "unknown",

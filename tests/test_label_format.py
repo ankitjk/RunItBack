@@ -95,7 +95,8 @@ def test_roundtrip_case(case):
 @pytest.mark.parametrize("case", _cases("import"))
 def test_import_case(case):
     problems = imp.check_label_file(json.loads(json.dumps(case["file"])), case["file_name"], case["import_as"],
-                                    case["video"], imp.schema_classes(), case.get("benchmark_video_ids", []))
+                                    case["video"], imp.schema_classes(), case.get("benchmark_video_ids", []),
+                                    case.get("group_fields", []))
     codes = sorted({code for code, _ in problems})
     assert codes == sorted(case["refused"]), f"{case['rule']}\n got: {problems}"
     if "gold_games_counted" in case:
@@ -134,7 +135,9 @@ def test_the_schema_group_fields_are_usable():
         assert field["key"] not in class_keys, f"{field['id']} key {field['key']} is a class key"
         assert field["default"] in [v["id"] for v in field["values"]]
     stage = next(f for f in schema["group_fields"] if f["id"] == "stage")
-    assert [v["id"] for v in stage["values"]] == [ls.UNKNOWN_STAGE, *ls.STAGES]
+    assert [v["id"] for v in stage["values"]] == [ls.UNKNOWN_STAGE, *ls.STAGES, ls.OTHER_STAGE]
+    # The stage and both characters must be set on every labelled game.
+    assert [f["id"] for f in schema["group_fields"] if f.get("required")] == ["stage", "character_p1", "character_p2"]
 
 
 def test_the_character_fields_list_the_whole_roster():

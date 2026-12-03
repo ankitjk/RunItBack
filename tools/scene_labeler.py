@@ -146,6 +146,7 @@ from label_segments import CLASS_COLORS as LABEL_COLORS  # noqa: E402
 from label_segments import (  # noqa: E402
     CLASS_KEYS,
     GOLD_LABELS_DIR,
+    OTHER_STAGE,  # noqa: E402
     SCENE_CLASSES,
     TRAINING_LABELS_DIR,
     EditError,
@@ -295,7 +296,7 @@ CLASS_LETTER_KEYS = {CLASS_KEYS[c]: i for i, c in enumerate(SCENE_CLASSES) if no
 SCENE_COLORS = {SceneState(c): color for c, color in LABEL_COLORS.items()}
 
 STAGES = list(LABEL_STAGES)
-STAGE_DISPLAY_NAMES = dict(LABEL_STAGES)
+STAGE_DISPLAY_NAMES = {**LABEL_STAGES, OTHER_STAGE: "Other"}
 
 
 # Each player's character: the same per-game fields, values and keys as the
@@ -376,6 +377,7 @@ class StageDialog(QDialog):
         self.combo.addItem("Unknown", "unknown")
         for stage in STAGES:
             self.combo.addItem(STAGE_DISPLAY_NAMES.get(stage, stage), stage)
+        self.combo.addItem("Other (not in this list)", OTHER_STAGE)
 
         # Set current selection
         index = self.combo.findData(current_stage)
@@ -1664,11 +1666,13 @@ class SceneLabeler(QMainWindow):
         message = f"Saved to {self.labels_path}"
         if self.current_class is not None:
             message += f" (the open {self.current_class.value} label is not in it until E closes it)"
-        # A reminder, not a refusal: labelled games whose stage or characters are still unknown.
+        # Saving is never refused, so work is not lost. The stage and characters are
+        # required all the same: tests/test_import_labels.py fails while a labelled
+        # game in the label folders has one unknown.
         unset = [f"Game {g.game_number}: {', '.join(fields_at_default(g))}"
                  for g in self.video_labels.games if g.labels and fields_at_default(g)]
         if unset:
-            message += ". Still unknown - " + "; ".join(unset)
+            message += ". Required and still unknown - " + "; ".join(unset)
         self.statusBar().showMessage(message)
         return True
 

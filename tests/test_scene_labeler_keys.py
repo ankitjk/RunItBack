@@ -318,13 +318,14 @@ def test_saving_reminds_which_games_still_have_unknown_fields(labeler, monkeypat
     sl = sys.modules["scene_labeler"]
     press(Qt.Key_S, Qt.ControlModifier)
     message = window.statusBar().currentMessage()
-    assert "Still unknown - Game 1: Stage, Player 1 character (left), Player 2 character (right)" in message
+    assert ("Required and still unknown - Game 1: Stage, Player 1 character (left), "
+            "Player 2 character (right)") in message
     window._current_game.stage = "battlefield"
     for key, name in ((Qt.Key_Q, "ken"), (Qt.Key_W, "sonic")):
         _answer_dialog(sl, monkeypatch, name)
         press(key)
     press(Qt.Key_S, Qt.ControlModifier)
-    assert "Still unknown" not in window.statusBar().currentMessage()
+    assert "still unknown" not in window.statusBar().currentMessage()
 
 
 def test_the_character_keys_and_roster_are_the_schema_s(labeler):

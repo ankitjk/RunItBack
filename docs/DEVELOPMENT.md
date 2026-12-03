@@ -21,14 +21,17 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - `tests/test_label_coverage.py` (new), `tests/test_label_format.py` - the counting rules; the fields list the whole roster, name the side, and use no taken key; an id matches its reference images.
 - `label_format/README.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` - the fields and the tool.
 
+- **The stage and both characters are required** (the owner, 2026-12-03, after the fields were built). The schema marks the three fields `required`. `tools/import_labels.py` gains two refusals, with seven shared cases: `required_field_not_set` (a game with labels has one missing or at its default; a game with no labels is not checked; gold is held to it too) and `field_value_not_in_schema` (a stage or character the schema does not list, which closes a gap noted earlier in this entry's first draft). `check_label_file()` takes the schema's `group_fields` as a new optional argument, and a case may carry them.
+- The stage gains the value `other` (`OTHER_STAGE` in `tools/label_segments.py`), so a labeller who must name the stage of a game played outside the eight legal stages does not pick a wrong one. `unknown` still means not set. `STAGES`, which a test ties to the analysis code's list, is unchanged.
+- The desktop tool still never refuses a save, so that work is not lost; its reminder now says "Required". The rule is held for its files by a new test, `test_every_labelled_game_in_the_label_folders_has_its_stage_and_characters`, which fails while a labelled game in `raw_labels/` or `gold_labels/` has one unset.
+
 **Results:**
-- `.venv/bin/python -m pytest -m "not slow"`: 242 passed (228 before: 7 coverage tests, 2 schema tests, 5 desktop-tool tests). `scripts/check_docs.py` passes. `ruff check` on the changed files reports only the line-length finding in `tools/scene_labeler.py` that was there before. The slow tests were not run; nothing they cover changed.
+- `.venv/bin/python -m pytest -m "not slow"`: 250 passed, 7 expected failures (228 passed and 6 before: 7 coverage tests, 3 schema tests, 5 desktop-tool tests, 7 import cases, 1 import test; the new expected failure is the label-folder test above). `scripts/check_docs.py` passes. `ruff check` on the changed files reports only the line-length finding in `tools/scene_labeler.py` that was there before. The slow tests were not run; nothing they cover changed.
 - `tools/label_coverage.py` today: all 5 labelled games (3 training, 2 gold) are "unknown" for character, since none was recorded; the 3 training games are on Battlefield, Final Destination and Smashville, and the 2 gold games have no stage set.
 
 **Left Open:**
-- The five existing labelled games have no character recorded, and the two gold games no stage; the owner sets them in the desktop tool (gold label edits are the owner's).
+- The five existing labelled games have no character recorded, and the two gold games no stage, so the new test is marked as a strict expected failure. The owner is supplying the values; the mark comes off when they are written.
 - The new dialog was driven by tests off-screen only; it has not been tried by hand in a window.
-- The import does not check that a stage or character value is one the schema lists; the coverage table shows such a value as "not in the schema".
 - The fields go live on the web labeller's page when this reaches `main`, since it reads the schema by address.
 
 ---

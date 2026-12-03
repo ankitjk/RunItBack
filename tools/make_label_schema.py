@@ -32,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from label_segments import (  # noqa: E402
     CLASS_COLORS,
     CLASS_KEYS,
+    OTHER_STAGE,
     SCENE_CLASSES,
     STAGE_KEY,
     STAGES,
@@ -48,7 +49,8 @@ SCHEMA_FORMAT = 1
 # Each player's character, set once per game. Player 1 is the left HUD and
 # player 2 the right, as in `runitback analyze --player`. A record of which
 # characters have labelled games (tools/label_coverage.py), not a training
-# input. Singles only: a doubles set is not labelled.
+# input. Singles only: a doubles set is not labelled. Like the stage it is
+# required: a game with labels must have it set (tools/import_labels.py).
 UNKNOWN_CHARACTER = "unknown"
 CHARACTER_FIELDS = (
     ("character_p1", "Player 1 character (left)", "Q"),
@@ -171,10 +173,13 @@ def build_schema(definitions_text: str, examples: dict[str, list[dict]] | None =
                 "name": "Stage",
                 "key": STAGE_KEY,
                 "default": UNKNOWN_STAGE,
+                "required": True,
                 "values": [{"id": UNKNOWN_STAGE, "name": "Unknown"}]
-                + [{"id": k, "name": v} for k, v in STAGES.items()],
+                + [{"id": k, "name": v} for k, v in STAGES.items()]
+                + [{"id": OTHER_STAGE, "name": "Other"}],
             },
-            *({"id": field_id, "name": name, "key": key, "default": UNKNOWN_CHARACTER, "values": character_values}
+            *({"id": field_id, "name": name, "key": key, "default": UNKNOWN_CHARACTER, "required": True,
+               "values": character_values}
               for field_id, name, key in CHARACTER_FIELDS),
         ],
         "guide": guide,

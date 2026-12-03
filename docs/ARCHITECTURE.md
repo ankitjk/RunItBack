@@ -149,7 +149,16 @@ the stage is. It is a record of coverage, not a training input:
 per stage, training and gold apart, and lists the characters with none. In
 the desktop tool Q and W set them from a list narrowed by typing, a field
 still unknown is shown in amber, and saving names the labelled games that have
-one. It reminds; it does not refuse. Quit is Ctrl+Q.
+one. Quit is Ctrl+Q.
+
+The stage and both characters are **required** on every game that has labels
+(`required` in the schema). A stage outside the list is recorded as `other`;
+`unknown` means not set. Three places hold the rule: the web labeller will not
+send such a file; `tools/import_labels.py` refuses it (`required_field_not_set`,
+and `field_value_not_in_schema` for a value the schema does not list); and,
+because the desktop tool saves straight into the label folders and never
+refuses a save, `tests/test_import_labels.py` fails while a labelled game there
+has one unset.
 
 `label_format/schemas/runitback/videos.json` lists the videos not to label as
 training, each with its reasons: `gold` and `labelled` (a file in

@@ -68,8 +68,11 @@ CLASS_COLORS = {
 }
 
 # The stage, set once per game (key T). Tournament-legal stages, matching
-# runitback/cv/stage_detector.py's Stage (a test checks). "unknown" when not set.
+# runitback/cv/stage_detector.py's Stage (a test checks). "unknown" when not set;
+# "other" when the game is played on a stage that is not in the list, so that a
+# labeller who must name the stage never has to pick a wrong one.
 UNKNOWN_STAGE = "unknown"
+OTHER_STAGE = "other"
 STAGE_KEY = "T"
 STAGES = {
     "small_battlefield": "Small Battlefield",
