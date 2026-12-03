@@ -56,6 +56,27 @@ def test_import_refuses_a_video_already_on_the_other_side(tmp_path):
     assert not (training / "abcDEF12345.json").exists()
 
 
+def test_import_refuses_a_benchmark_video_as_training_and_takes_it_as_gold(tmp_path):
+    training, gold = _dirs(tmp_path)
+    with pytest.raises(ValueError, match="measured on"):
+        imp.import_file(_file(tmp_path), "training", VIDEO, CACHE_PATH, training, gold,
+                        benchmark_video_ids=["abcDEF12345"])
+    assert not (training / "abcDEF12345.json").exists()
+    out, _ = imp.import_file(_file(tmp_path), "gold", VIDEO, CACHE_PATH, training, gold,
+                             benchmark_video_ids=["abcDEF12345"])
+    assert out == gold / "abcDEF12345.json"
+
+
+def test_import_uses_the_real_benchmark_list_by_default(tmp_path):
+    training, gold = _dirs(tmp_path)
+    data = json.loads(_file(tmp_path).read_text())
+    data["video_id"] = "nmzdyQz6msI"
+    path = tmp_path / "in" / "nmzdyQz6msI.json"
+    path.write_text(json.dumps(data))
+    with pytest.raises(ValueError, match="measured on"):
+        imp.import_file(path, "training", VIDEO, ".video_cache/nmzdyQz6msI.mp4", training, gold)
+
+
 def test_import_does_not_overwrite_without_force(tmp_path):
     training, gold = _dirs(tmp_path)
     training.mkdir()

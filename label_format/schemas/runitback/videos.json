@@ -1,0 +1,72 @@
+{
+  "list_format": 1,
+  "project": "RunItBack",
+  "description": "Videos that must not be labelled as training data, and why.",
+  "generated_from": [
+    "data/scene_classifier/gold_labels/",
+    "data/scene_classifier/raw_labels/",
+    "tools/test_stock_losses.py",
+    "tests/test_game_detection.py"
+  ],
+  "reasons": {
+    "gold": "Kept for testing RunItBack's models, so it is never used as training data.",
+    "labelled": "Already labelled.",
+    "benchmark": "Used to measure RunItBack's detection, so it is never used as training data."
+  },
+  "videos": [
+    {
+      "video_id": "7oPdiBsgSG0",
+      "reasons": [
+        "benchmark"
+      ]
+    },
+    {
+      "video_id": "KfMZ9bQUbtk",
+      "reasons": [
+        "benchmark"
+      ]
+    },
+    {
+      "video_id": "QgVHJs1CWU0",
+      "reasons": [
+        "gold"
+      ]
+    },
+    {
+      "video_id": "St7XW7w_jaA",
+      "reasons": [
+        "benchmark"
+      ]
+    },
+    {
+      "video_id": "UgGQkF1wkoA",
+      "reasons": [
+        "benchmark"
+      ]
+    },
+    {
+      "video_id": "XUkRx6CpL04",
+      "reasons": [
+        "labelled"
+      ]
+    },
+    {
+      "video_id": "fRcif5Qa2Is",
+      "reasons": [
+        "benchmark"
+      ]
+    },
+    {
+      "video_id": "g5T1i-l9rrY",
+      "reasons": [
+        "gold"
+      ]
+    },
+    {
+      "video_id": "nmzdyQz6msI",
+      "reasons": [
+        "benchmark"
+      ]
+    }
+  ]
+}

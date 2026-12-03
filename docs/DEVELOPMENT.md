@@ -2,11 +2,35 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** December 2, 2026
+**Last Updated:** December 3, 2026
 
 ---
 
 ## Changelog
+
+### December 3, 2026 - A Published List of Videos Not to Label
+
+**Session Goal:** stop community labellers before they label a video whose labels cannot be used, decided by the owner when the web labeller's submissions were designed.
+
+**Problem:**
+- The import refuses a training file for a gold video, but only after the labeller has done the work. Nothing told the web labeller which videos are gold or already labelled.
+- Nothing stopped a benchmark set being imported as training. Stock-loss detection treats the scene classifier's `respawning` as a strong signal of a loss (`runitback/classification/detector.py`), so a classifier trained on a benchmark set would raise the benchmark's recall for the wrong reason: the 92% leak, one step removed. None of the six sets is labelled today, so nothing is contaminated.
+
+**Changes:**
+- `tools/make_video_list.py` (new), `label_format/schemas/runitback/videos.json` (new, generated) - each video with its reasons: `gold` and `labelled` from the files in `gold_labels/` and `raw_labels/`, `benchmark` from every `video_id="..."` in `tools/test_stock_losses.py` and `tests/test_game_detection.py`. Generated, not hand-kept, so it cannot drift; `--check` fails when it is out of date, as the schema's does. Today: 2 gold, 1 labelled, 6 benchmark.
+- `tools/import_labels.py` - new refusal `benchmark_video`: a training import of a benchmark video. Gold is allowed, since gold is never trained on. `check_label_file()` takes the ids as a new optional argument. After a successful import it says to regenerate the list.
+- `label_format/cases/import/` - three cases (refused as training, accepted as gold, the whole id must match). A case may now carry `benchmark_video_ids`; `tests/test_label_format.py` passes it to the check.
+- `tests/test_video_list.py` (new), `tests/test_import_labels.py` - the list is up to date, the six sets are pinned, a source naming no video is an error, a video with two reasons is listed once, and no file in `raw_labels/` is a benchmark video.
+- `label_format/README.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` - the list, its fields, and that its path is a published address like the schema's.
+
+**Results:**
+- `.venv/bin/python -m pytest -m "not slow"`: 228 passed (216 before: 3 cases, 7 list tests, 2 import tests). `scripts/check_docs.py` and `ruff check` on the changed files pass. The slow tests were not run; nothing they cover changed.
+
+**Left Open:**
+- The list holds only what is in this repo. A video sent to the web labeller's private submissions repo and not yet imported is not on it; refusing those is the receiver's job. Two people starting the same video at once are not caught by either.
+- Which of several submissions for one video is imported, and whether games from two files can be merged, is not decided. The import still takes one file per video.
+
+---
 
 ### December 2, 2026 - Web Labeller Is Now RunItBack's Own
 
