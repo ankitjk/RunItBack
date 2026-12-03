@@ -31,6 +31,12 @@ Refused, by code:
   times may not line up with RunItBack's frames.
 - gold_youtube_mode: a game of a gold import was labelled in YouTube mode, where
   times are approximate. Gold is the yardstick, so it is labelled frame-exact.
+- field_value_not_in_schema: a game's stage or character (any of the schema's
+  per-game fields) holds a value the schema does not list.
+- required_field_not_set: a game with labels has a required per-game field
+  missing or still at its default ("unknown"). The stage and both characters
+  are required, so every labelled game says what was played. A game with no
+  labels is not checked.
 - benchmark_video: a training import of a video RunItBack's detection is
   measured on (tools/make_video_list.py lists them). Stock-loss detection uses
   the scene classifier, so training on a benchmark set would inflate the
@@ -73,6 +79,28 @@ def schema_classes(path: Path = SCHEMA_PATH) -> list[str]:
     return [c["id"] for c in json.loads(path.read_text())["classes"]]
 
 
+def schema_group_fields(path: Path = SCHEMA_PATH) -> list[dict]:
+    """The schema's per-game fields: each {"id", "default", "values": [{"id"}], "required"?}."""
+    return json.loads(path.read_text())["group_fields"]
+
+
+def field_problems(game: dict, group_fields: Iterable[dict]) -> list[tuple[str, str]]:
+    """A game's per-game fields against the schema's: a value it does not list, or a required one not set.
+
+    A missing key reads as the field's default. Required is checked only for a game with labels.
+    """
+    problems = []
+    n = game["game_number"]
+    for f in group_fields:
+        value = game.get(f["id"], f["default"])
+        if value not in [v["id"] for v in f["values"]]:
+            problems.append(("field_value_not_in_schema", f"game {n}: {f['id']} is {value!r}, which the schema "
+                             "does not list"))
+        elif f.get("required") and value == f["default"] and game.get("labels"):
+            problems.append(("required_field_not_set", f"game {n}: {f['id']} is not set"))
+    return problems
+
+
 def _segment_class(segment: dict) -> str:
     return segment["class"] if "class" in segment else segment.get("scene_class", "")
 
@@ -96,11 +124,13 @@ def gold_games_counted(data: dict) -> list[int]:
 
 
 def check_label_file(data: dict, file_name: str, role: str, video: dict, classes: list[str],
-                     benchmark_video_ids: Iterable[str] = ()) -> list[tuple[str, str]]:
+                     benchmark_video_ids: Iterable[str] = (),
+                     group_fields: Iterable[dict] = ()) -> list[tuple[str, str]]:
     """Every reason to refuse importing `data` as `role`: a list of (code, message), empty if none.
 
     `video` is RunItBack's copy: {"fps", "duration_sec", "resolution"}.
     `benchmark_video_ids` are the ids of the videos RunItBack is measured on.
+    `group_fields` are the schema's per-game fields; none are checked when it is empty.
     """
     if role not in ROLES:
         raise ValueError(f"role must be one of {ROLES}, not {role!r}")
@@ -128,6 +158,7 @@ def check_label_file(data: dict, file_name: str, role: str, video: dict, classes
             if "@" in str(handle):
                 problems.append(("handle_looks_like_email", f"game {n}: labelled_by holds an email address; "
                                  "use a handle"))
+        problems.extend(field_problems(g, group_fields))
 
     file_role = data.get("role")
     if file_role is not None and file_role != role:
@@ -163,7 +194,8 @@ def check_label_file(data: dict, file_name: str, role: str, video: dict, classes
 def import_file(path: Path, role: str, video: dict, video_path: str, training_dir: Path = TRAINING_LABELS_DIR,
                 gold_dir: Path = GOLD_LABELS_DIR, force: bool = False,
                 classes: list[str] | None = None,
-                benchmark_video_ids: Iterable[str] | None = None) -> tuple[Path, dict]:
+                benchmark_video_ids: Iterable[str] | None = None,
+                group_fields: Iterable[dict] | None = None) -> tuple[Path, dict]:
     """Check `path` and write it to its folder. Returns (written path, written data).
 
     Raises ValueError, naming every problem, if the file is refused.
@@ -171,7 +203,8 @@ def import_file(path: Path, role: str, video: dict, video_path: str, training_di
     data = json.loads(path.read_text())
     problems = [msg for _, msg in check_label_file(
         data, path.name, role, video, schema_classes() if classes is None else classes,
-        make_video_list.benchmark_video_ids() if benchmark_video_ids is None else benchmark_video_ids)]
+        make_video_list.benchmark_video_ids() if benchmark_video_ids is None else benchmark_video_ids,
+        schema_group_fields() if group_fields is None else group_fields)]
     video_id = data.get("video_id", path.stem)
     own, other = (gold_dir, training_dir) if role == "gold" else (training_dir, gold_dir)
     if (other / f"{video_id}.json").exists():

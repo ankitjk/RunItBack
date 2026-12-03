@@ -5,6 +5,7 @@ The schema tells a labelling tool what to label, so no class is written in the t
 key order, each one's key, colour and definition, and a short guide. It is made
 from the sources the desktop tool already uses, so the two cannot drift apart:
 - class order, keys, colours and the stage list: tools/label_segments.py
+- the characters: data/characters.json, the roster the character detector uses
 - definitions and the guide: docs/SCENE_CLASSES.md
 - example frames: label_format/schemas/runitback/examples.json, which lists
   images in that folder. Only images the owner approved are listed there,
@@ -31,6 +32,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 from label_segments import (  # noqa: E402
     CLASS_COLORS,
     CLASS_KEYS,
+    OTHER_STAGE,
     SCENE_CLASSES,
     STAGE_KEY,
     STAGES,
@@ -42,7 +44,18 @@ DEFINITIONS = ROOT / "docs" / "SCENE_CLASSES.md"
 SCHEMA_PATH = ROOT / "label_format" / "schemas" / "runitback.json"
 # Example frames: {class: [{"image", "caption", "credit"}]}, images relative to the schema file.
 EXAMPLES_PATH = SCHEMA_PATH.parent / "runitback" / "examples.json"
+CHARACTERS_PATH = ROOT / "data" / "characters.json"
 SCHEMA_FORMAT = 1
+# Each player's character, set once per game. Player 1 is the left HUD and
+# player 2 the right, as in `runitback analyze --player`. A record of which
+# characters have labelled games (tools/label_coverage.py), not a training
+# input. Singles only: a doubles set is not labelled. Like the stage it is
+# required: a game with labels must have it set (tools/import_labels.py).
+UNKNOWN_CHARACTER = "unknown"
+CHARACTER_FIELDS = (
+    ("character_p1", "Player 1 character (left)", "Q"),
+    ("character_p2", "Player 2 character (right)", "W"),
+)
 # Sections of SCENE_CLASSES.md shown as the labelling guide, in this order.
 GUIDE_SECTIONS = ("Terms", "How a frame is classified")
 _CLASS_LINE = re.compile(r"^\*\*(\w+)\*\* - ")
@@ -100,6 +113,21 @@ def parse_definitions(text: str) -> tuple[dict[str, str], str]:
     return definitions, "\n\n".join(guide)
 
 
+def character_id(name: str) -> str:
+    """A character's id from its name, the same spelling as its files in data/character_references/."""
+    slug = name.lower().replace("&", "and").replace(".", "")
+    return re.sub(r"[^a-z0-9]+", "_", slug).strip("_")
+
+
+def load_characters(path: Path = CHARACTERS_PATH) -> dict[str, str]:
+    """{id: name} for the roster, sorted by name so a long list is easy to scan."""
+    names = sorted((c["name"] for c in json.loads(path.read_text())["characters"]), key=str.lower)
+    characters = {character_id(n): n for n in names}
+    if len(characters) != len(names) or UNKNOWN_CHARACTER in characters:
+        raise ValueError(f"{path}: two characters share an id, or one is called {UNKNOWN_CHARACTER!r}")
+    return characters
+
+
 def load_examples(path: Path = EXAMPLES_PATH) -> dict[str, list[dict]]:
     """Each class's example frames. Every listed image must exist."""
     if not path.exists():
@@ -120,6 +148,8 @@ def load_examples(path: Path = EXAMPLES_PATH) -> dict[str, list[dict]]:
 def build_schema(definitions_text: str, examples: dict[str, list[dict]] | None = None) -> dict:
     definitions, guide = parse_definitions(definitions_text)
     examples = load_examples() if examples is None else examples
+    character_values = [{"id": UNKNOWN_CHARACTER, "name": "Unknown"}] + [
+        {"id": k, "name": v} for k, v in load_characters().items()]
     missing = [c for c in SCENE_CLASSES if c not in definitions]
     extra = [c for c in definitions if c not in SCENE_CLASSES]
     if missing or extra:
@@ -131,7 +161,7 @@ def build_schema(definitions_text: str, examples: dict[str, list[dict]] | None =
         "description": "Scene classes of Super Smash Bros. Ultimate gameplay, labelled per game of a set.",
         "group_name": "game",
         "generated_from": ["tools/label_segments.py", "docs/SCENE_CLASSES.md",
-                           "label_format/schemas/runitback/examples.json"],
+                           "label_format/schemas/runitback/examples.json", "data/characters.json"],
         "classes": [
             {"id": c, "key": CLASS_KEYS[c], "color": CLASS_COLORS[c], "definition": definitions[c],
              "examples": examples.get(c, [])}
@@ -143,9 +173,14 @@ def build_schema(definitions_text: str, examples: dict[str, list[dict]] | None =
                 "name": "Stage",
                 "key": STAGE_KEY,
                 "default": UNKNOWN_STAGE,
+                "required": True,
                 "values": [{"id": UNKNOWN_STAGE, "name": "Unknown"}]
-                + [{"id": k, "name": v} for k, v in STAGES.items()],
-            }
+                + [{"id": k, "name": v} for k, v in STAGES.items()]
+                + [{"id": OTHER_STAGE, "name": "Other"}],
+            },
+            *({"id": field_id, "name": name, "key": key, "default": UNKNOWN_CHARACTER, "required": True,
+               "values": character_values}
+              for field_id, name, key in CHARACTER_FIELDS),
         ],
         "guide": guide,
     }

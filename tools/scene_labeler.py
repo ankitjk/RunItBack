@@ -31,10 +31,11 @@ Keyboard Shortcuts:
     Delete  : Delete the target segment (Backspace too)
     Esc     : Cancel the open label, mark or change; clear the selection
     T       : Set stage for current game
+    Q / W   : Set player 1's (left HUD) / player 2's (right HUD) character
     G       : Start the next game here (see Game Boundaries)
     Ctrl+S  : Save labels to file
-    Ctrl+Z  : Undo the last change (labels, game boundary or stage)
-    Q       : Quit
+    Ctrl+Z  : Undo the last change (labels, game boundary, stage or character)
+    Ctrl+Q  : Quit
 
 Labeling Workflow (Continuous Mode):
     1. Press a class key (0-9, R, P, X, F) to start labeling with a class
@@ -120,6 +121,9 @@ from PyQt5.QtWidgets import (
     QGridLayout,
     QHBoxLayout,
     QLabel,
+    QLineEdit,
+    QListWidget,
+    QListWidgetItem,
     QMainWindow,
     QMessageBox,
     QProgressDialog,
@@ -142,6 +146,7 @@ from label_segments import CLASS_COLORS as LABEL_COLORS  # noqa: E402
 from label_segments import (  # noqa: E402
     CLASS_KEYS,
     GOLD_LABELS_DIR,
+    OTHER_STAGE,  # noqa: E402
     SCENE_CLASSES,
     TRAINING_LABELS_DIR,
     EditError,
@@ -160,6 +165,7 @@ from label_segments import (  # noqa: E402
     split,
 )
 from label_segments import STAGES as LABEL_STAGES  # noqa: E402
+from make_label_schema import CHARACTER_FIELDS, UNKNOWN_CHARACTER, load_characters  # noqa: E402
 
 # =============================================================================
 # YouTube Download Support
@@ -290,7 +296,71 @@ CLASS_LETTER_KEYS = {CLASS_KEYS[c]: i for i, c in enumerate(SCENE_CLASSES) if no
 SCENE_COLORS = {SceneState(c): color for c, color in LABEL_COLORS.items()}
 
 STAGES = list(LABEL_STAGES)
-STAGE_DISPLAY_NAMES = dict(LABEL_STAGES)
+STAGE_DISPLAY_NAMES = {**LABEL_STAGES, OTHER_STAGE: "Other"}
+
+
+# Each player's character: the same per-game fields, values and keys as the
+# schema the web labeller reads (tools/make_label_schema.py). Stored on the
+# game under the field's id; a record of coverage, not a training input.
+CHARACTER_NAMES = {UNKNOWN_CHARACTER: "Unknown", **load_characters()}
+
+
+def fields_at_default(game: GameLabels) -> list[str]:
+    """What is still unknown for a game: "stage" and each character field's name."""
+    unset = ["Stage"] if game.stage == "unknown" else []
+    return unset + [name for field_id, name, _ in CHARACTER_FIELDS
+                    if game.extra.get(field_id, UNKNOWN_CHARACTER) == UNKNOWN_CHARACTER]
+
+
+class ChoiceDialog(QDialog):
+    """Pick one value from a long list: type to narrow it, Enter takes the highlighted one."""
+
+    def __init__(self, title: str, values: dict[str, str], current: str, parent=None):
+        super().__init__(parent)
+        self.setWindowTitle(title)
+        self.setModal(True)
+        layout = QVBoxLayout(self)
+        layout.addWidget(QLabel(f"{title} - type to narrow the list:"))
+        self.filter = QLineEdit()
+        layout.addWidget(self.filter)
+        self.list = QListWidget()
+        for value, name in values.items():
+            item = QListWidgetItem(name)
+            item.setData(Qt.UserRole, value)
+            self.list.addItem(item)
+            if value == current:
+                self.list.setCurrentItem(item)
+        layout.addWidget(self.list)
+        buttons = QDialogButtonBox(QDialogButtonBox.Ok | QDialogButtonBox.Cancel)
+        buttons.accepted.connect(self.accept)
+        buttons.rejected.connect(self.reject)
+        layout.addWidget(buttons)
+        self.filter.textChanged.connect(self.narrow)
+        self.list.itemDoubleClicked.connect(lambda _item: self.accept())
+        self.filter.setFocus()
+
+    def narrow(self, text: str) -> None:
+        """Show the values whose name contains the text, and highlight the first."""
+        wanted = text.strip().lower()
+        first = None
+        for i in range(self.list.count()):
+            item = self.list.item(i)
+            hidden = wanted not in item.text().lower()
+            item.setHidden(hidden)
+            if not hidden and first is None:
+                first = item
+        current = self.list.currentItem()
+        if current is None or current.isHidden():
+            self.list.setCurrentItem(first)
+
+    def value(self) -> str | None:
+        """The highlighted value, or None when the text matches nothing."""
+        item = self.list.currentItem()
+        return None if item is None or item.isHidden() else item.data(Qt.UserRole)
+
+    def accept(self) -> None:
+        if self.value() is not None:
+            super().accept()
 
 
 class StageDialog(QDialog):
@@ -307,6 +377,7 @@ class StageDialog(QDialog):
         self.combo.addItem("Unknown", "unknown")
         for stage in STAGES:
             self.combo.addItem(STAGE_DISPLAY_NAMES.get(stage, stage), stage)
+        self.combo.addItem("Other (not in this list)", OTHER_STAGE)
 
         # Set current selection
         index = self.combo.findData(current_stage)
@@ -578,6 +649,11 @@ class LabelPanel(QWidget):
         self.stage_label = QLabel("Stage: Unknown")
         game_layout.addWidget(self.stage_label)
 
+        self.character_labels = {}
+        for field_id, _name, _key in CHARACTER_FIELDS:
+            self.character_labels[field_id] = QLabel()
+            game_layout.addWidget(self.character_labels[field_id])
+
         layout.addWidget(game_frame)
 
         # Current segment info
@@ -617,6 +693,13 @@ class LabelPanel(QWidget):
         self.game_label.setText(f"Game {game.game_number}")
         stage_name = STAGE_DISPLAY_NAMES.get(game.stage, game.stage)
         self.stage_label.setText(f"Stage: {stage_name}")
+        # A field nobody has set yet is shown in amber, as a reminder.
+        self.stage_label.setStyleSheet("color: #E69500;" if game.stage == "unknown" else "")
+        for field_id, name, key in CHARACTER_FIELDS:
+            value = game.extra.get(field_id, UNKNOWN_CHARACTER)
+            label = self.character_labels[field_id]
+            label.setText(f"{name} [{key}]: {CHARACTER_NAMES.get(value, value)}")
+            label.setStyleSheet("color: #E69500;" if value == UNKNOWN_CHARACTER else "")
 
     def update_segment_start(self, time_sec: float, mark: bool = False):
         """Show where the open label starts, or where the mark is."""
@@ -758,9 +841,10 @@ class LegendPanel(QWidget):
             ("Esc", "Cancel; clear selection"),
             ("G", "Next game starts here"),
             ("T", "Set stage"),
+            ("Q / W", "Set P1 / P2 character"),
             ("Ctrl+S", "Save"),
             ("Ctrl+Z", "Undo last change"),
-            ("Q", "Quit"),
+            ("Ctrl+Q", "Quit"),
         ]
         controls = QGridLayout()
         controls.setHorizontalSpacing(6)
@@ -1109,12 +1193,15 @@ class SceneLabeler(QMainWindow):
 
         # Stage and game
         QShortcut(Qt.Key_T, self, self._set_stage)
+        for field_id, name, key in CHARACTER_FIELDS:
+            QShortcut(getattr(Qt, f"Key_{key}"), self, lambda f=field_id, n=name: self._set_character(f, n))
         QShortcut(Qt.Key_G, self, self._mark_game_boundary)
 
         # File operations
         QShortcut(QKeySequence.Save, self, self._save_labels)
         QShortcut(QKeySequence.Undo, self, self._undo_last)
-        QShortcut(Qt.Key_Q, self, self.close)
+        # Quit is Ctrl+Q: a bare Q sets player 1's character, as on the web labeller.
+        QShortcut(QKeySequence("Ctrl+Q"), self, self.close)
 
     def _load_video(self):
         """Load the video file."""
@@ -1512,6 +1599,16 @@ class SceneLabeler(QMainWindow):
             self._update_ui()
             self.statusBar().showMessage(f"Stage set to: {dialog.get_stage()}")
 
+    def _set_character(self, field_id: str, name: str):
+        """Choose one player's character for the current game."""
+        game = self._current_game
+        dialog = ChoiceDialog(name, CHARACTER_NAMES, game.extra.get(field_id, UNKNOWN_CHARACTER), self)
+        if dialog.exec_() == QDialog.Accepted:
+            self._snapshot()
+            game.extra[field_id] = dialog.value()
+            self._update_ui()
+            self.statusBar().showMessage(f"{name} set to: {CHARACTER_NAMES[dialog.value()]}")
+
     def _mark_game_boundary(self):
         """End the current game here and start the next one at the same moment.
 
@@ -1540,7 +1637,7 @@ class SceneLabeler(QMainWindow):
 
         self._update_ui()
         self.statusBar().showMessage(
-            f"New game started at {current_time:.3f}s. Press T to set stage."
+            f"New game started at {current_time:.3f}s. Press T to set the stage, Q and W the characters."
         )
 
     def _save_labels(self) -> bool:
@@ -1569,6 +1666,13 @@ class SceneLabeler(QMainWindow):
         message = f"Saved to {self.labels_path}"
         if self.current_class is not None:
             message += f" (the open {self.current_class.value} label is not in it until E closes it)"
+        # Saving is never refused, so work is not lost. The stage and characters are
+        # required all the same: tests/test_import_labels.py fails while a labelled
+        # game in the label folders has one unknown.
+        unset = [f"Game {g.game_number}: {', '.join(fields_at_default(g))}"
+                 for g in self.video_labels.games if g.labels and fields_at_default(g)]
+        if unset:
+            message += ". Required and still unknown - " + "; ".join(unset)
         self.statusBar().showMessage(message)
         return True
 
