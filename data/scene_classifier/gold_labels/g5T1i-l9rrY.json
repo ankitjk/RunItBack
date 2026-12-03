@@ -4,7 +4,9 @@
   "games": [
     {
       "game_number": 1,
-      "stage": "unknown",
+      "stage": "small_battlefield",
+      "character_p1": "kazuya",
+      "character_p2": "wolf",
       "start_sec": 0.0,
       "end_sec": 184.3833,
       "labels": [

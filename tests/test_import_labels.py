@@ -114,8 +114,6 @@ def test_existing_label_files_pass_the_class_and_overlap_checks():
         assert not codes, (path.name, problems)
 
 
-@pytest.mark.xfail(strict=True, reason="The five games labelled before the fields existed have no characters, and "
-                   "the two gold games no stage. The owner is supplying them; remove this mark when they are written.")
 def test_every_labelled_game_in_the_label_folders_has_its_stage_and_characters():
     """The stage and both characters are required. The desktop tool saves straight into the
     label folders and never refuses a save, so this is where a game with one unset is stopped."""

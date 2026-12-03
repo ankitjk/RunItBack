@@ -5,6 +5,8 @@
     {
       "game_number": 1,
       "stage": "smashville",
+      "character_p1": "wii_fit_trainer",
+      "character_p2": "link",
       "start_sec": 0.0,
       "end_sec": 204.0,
       "labels": [
@@ -1112,6 +1114,8 @@
     {
       "game_number": 2,
       "stage": "battlefield",
+      "character_p1": "wii_fit_trainer",
+      "character_p2": "link",
       "start_sec": 204.0,
       "end_sec": 437.1166666666667,
       "labels": [
@@ -2900,6 +2904,8 @@
     {
       "game_number": 3,
       "stage": "final_destination",
+      "character_p1": "wii_fit_trainer",
+      "character_p2": "link",
       "start_sec": 437.1166666666667,
       "end_sec": 646.4,
       "labels": [

@@ -4,7 +4,9 @@
   "games": [
     {
       "game_number": 1,
-      "stage": "unknown",
+      "stage": "small_battlefield",
+      "character_p1": "shulk",
+      "character_p2": "falco",
       "start_sec": 0.0,
       "end_sec": 283.6667,
       "labels": [
