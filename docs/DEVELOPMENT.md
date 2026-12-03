@@ -26,6 +26,9 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - `data/scene_classifier/raw_labels/XUkRx6CpL04.json`, `gold_labels/QgVHJs1CWU0.json`, `gold_labels/g5T1i-l9rrY.json` - the stage and characters of the five games labelled before the fields existed, as the owner gave them on 2026-12-03: `XUkRx6CpL04` games 1-3 are Wii Fit Trainer (left) against Link (right); `QgVHJs1CWU0` game 1 is Shulk against Falco on Small Battlefield; `g5T1i-l9rrY` game 1 is Kazuya against Wolf on Small Battlefield. Only those keys changed: 12 lines added, 2 `stage` lines replaced, no segment touched. The gold edits were approved by the owner in giving the values.
 - The desktop tool still never refuses a save, so that work is not lost; its reminder now says "Required". The rule is held for its files by a new test, `test_every_labelled_game_in_the_label_folders_has_its_stage_and_characters`, which fails while a labelled game in `raw_labels/` or `gold_labels/` has one unset.
 
+**Minor:**
+- `label_format/README.md` - the Game bullet still named only `stage` as a per-game field after the characters were added; runitback-labeler's session noticed it while re-copying. It now names all three.
+
 **Results:**
 - `.venv/bin/python -m pytest -m "not slow"`: 251 passed (228 before: 7 coverage tests, 3 schema tests, 5 desktop-tool tests, 7 import cases, 2 import tests). `scripts/check_docs.py` passes. `ruff check` on the changed files reports only the line-length finding in `tools/scene_labeler.py` that was there before. The slow tests were not run; nothing they cover changed.
 - `tools/label_coverage.py` today, 5 labelled games: training has Wii Fit Trainer and Link (3 games, 10.8 min) on Smashville, Battlefield and Final Destination; gold has Shulk and Falco, and Kazuya and Wolf (1 game each), both on Small Battlefield. 80 of 86 characters and 4 of 8 legal stages have no labelled game.
