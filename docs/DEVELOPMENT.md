@@ -30,6 +30,9 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - The list holds only what is in this repo. A video sent to the web labeller's private submissions repo and not yet imported is not on it; refusing those is the receiver's job. Two people starting the same video at once are not caught by either.
 - Which of several submissions for one video is imported, and whether games from two files can be merged, is not decided. The import still takes one file per video.
 
+**Minor:**
+- `label_format/README.md` - says the list's reason ids are fixed. The web labeller (its pull request 23) names `gold` and `benchmark` in code, to let the owner open a gold file for such a video, so a rename here would break that.
+
 ---
 
 ### December 2, 2026 - Web Labeller Is Now RunItBack's Own
