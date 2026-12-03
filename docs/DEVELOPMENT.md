@@ -8,6 +8,13 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### December 3, 2026 - Plan: a Pop-up of Wanted Characters and Stages, Deferred
+
+**Minor:**
+- `docs/DEVELOPMENT.md`, Future Improvements, at the end of the web-labeller plan - records the owner's idea of a pop-up on the web labeller showing which characters and stages most need labelled games, why it waits (80 of 86 characters have no labelled game, so a ranking would say little), when to revisit it, and the one decision made: count training games only.
+
+---
+
 ### December 3, 2026 - Characters Recorded Per Game, and a Coverage Count
 
 **Session Goal:** record which characters are played in each labelled game, so the owner can see which characters and stages have few labelled games and choose what to label next. Asked for by the owner on 2026-12-03 through the web labeller's session. It is a record of coverage, not a training input, and doubles sets are out of scope.
@@ -1815,3 +1822,27 @@ reimplemented in the web labeller or a RunItBack tool:
      labels the same game twice, some days apart. Keep the 0.1s grid when
      comparing people, even on frame-exact files, so YouTube-mode files are not
      penalised for their time error, and state the grid used.
+
+**Showing labellers which characters and stages are wanted (deferred,
+2026-12-03).** The owner wants a button on the web labeller that opens a
+pop-up listing the characters and stages that most need labelled games.
+Not built yet, on purpose: with 80 of 86 characters at zero labelled games,
+"fewest games first" would rank nearly everything as top priority. Revisit
+once people have labelled for a while (roughly 20-30 community games
+imported, or sooner if the owner finds they are telling people what to
+pick), when the counts show which characters turn up without steering and
+whether several people keep labelling the same matchup.
+- Decided: count **training games only**. Gold is never trained on, so a
+  character with only gold games still needs training data; the gold count
+  may be shown beside it. `tools/label_coverage.py` already counts the two
+  apart.
+- Proposed, not decided: RunItBack publishes a generated file beside the
+  schema with the counts per character and stage (out of date fails a test,
+  as `videos.json` does), plus a short hand-kept list of the characters the
+  owner wants first; the pop-up shows those picks by fewest games, then the
+  rest. The web labeller only displays it, with no character name in its
+  code.
+- Open: counting sets that were sent and not yet imported, which only the
+  web labeller's receiver can see. Without it the counts move only when the
+  owner imports a file.
+- Out of scope: suggesting specific videos to label.
