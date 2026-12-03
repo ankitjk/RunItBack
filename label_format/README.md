@@ -186,7 +186,13 @@ labelling page, and a change merged to `main` reaches labellers at once.
 - `group_fields`: values set once per group (game), not per segment. Each has
   `id` (the game's field name), `name`, `key` (one keyboard character, not
   used by a class), `default`, and `values` (`{id, name}`, the default
-  included). RunItBack's one field is the stage.
+  included). RunItBack has three: `stage`, and `character_p1` and
+  `character_p2`, each player's character from the roster in
+  `data/characters.json`. Player 1 is the left HUD and player 2 the right. The
+  characters are a record of which characters have labelled games
+  (`tools/label_coverage.py`), not a training input, and only singles sets are
+  labelled. A game where a field was never set has no such key; read that as
+  the field's default.
 - `guide`: Markdown shown beside the definitions: terms, and how to choose a
   class when several apply.
 

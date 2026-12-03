@@ -137,6 +137,39 @@ def test_the_schema_group_fields_are_usable():
     assert [v["id"] for v in stage["values"]] == [ls.UNKNOWN_STAGE, *ls.STAGES]
 
 
+def test_the_character_fields_list_the_whole_roster():
+    spec = importlib.util.spec_from_file_location("make_label_schema", ROOT / "tools" / "make_label_schema.py")
+    mls = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mls)
+    schema = json.loads((ROOT / "label_format" / "schemas" / "runitback.json").read_text())
+    roster = [c["name"] for c in json.loads((ROOT / "data" / "characters.json").read_text())["characters"]]
+    fields = {f["id"]: f for f in schema["group_fields"]}
+    assert [f for f in fields if f.startswith("character")] == ["character_p1", "character_p2"]
+    for field_id, side in (("character_p1", "left"), ("character_p2", "right")):
+        field = fields[field_id]
+        assert side in field["name"], "the name is the only place a labeller reads which player is which"
+        assert field["default"] == "unknown" and field["values"][0] == {"id": "unknown", "name": "Unknown"}
+        names = [v["name"] for v in field["values"][1:]]
+        assert names == sorted(roster, key=str.lower)
+        assert len({v["id"] for v in field["values"]}) == len(roster) + 1
+    keys = [f["key"] for f in schema["group_fields"]] + [c["key"] for c in schema["classes"]]
+    assert len(set(keys)) == len(keys)
+    # Keys the web labeller keeps for itself.
+    assert not {f["key"] for f in schema["group_fields"]} & {" ", "S", "E", "C", "K", "G", "[", "]"}
+
+
+def test_a_character_id_is_spelled_like_its_reference_images():
+    spec = importlib.util.spec_from_file_location("make_label_schema", ROOT / "tools" / "make_label_schema.py")
+    mls = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mls)
+    assert mls.character_id("Mr. Game & Watch") == "mr_game_and_watch"
+    assert mls.character_id("R.O.B.") == "rob"
+    assert mls.character_id("Pyra/Mythra") == "pyra_mythra"
+    assert mls.character_id("Pac-Man") == "pac_man"
+    references = {p.name.rsplit("_", 1)[0] for p in (ROOT / "data" / "character_references" / "icon").glob("*.png")}
+    assert references <= set(mls.load_characters())
+
+
 def test_every_listed_example_image_exists():
     schema_dir = ROOT / "label_format" / "schemas"
     schema = json.loads((schema_dir / "runitback.json").read_text())

@@ -8,6 +8,7 @@ Ctrl+Z restores the file exactly. Skipped where PyQt5 is not installed.
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import pytest
@@ -261,3 +262,75 @@ def test_a_gold_video_is_marked_gold_and_saved_as_gold(tmp_path):
     app.processEvents()
     assert again.gold and again.windowTitle().startswith("[GOLD")
     again.player.cleanup()
+
+
+def _answer_dialog(sl, monkeypatch, typed, accept=True):
+    """The next ChoiceDialog is answered without being shown: `typed` goes in its filter, then OK or Cancel."""
+    def fake_exec(dialog):
+        QTest.keyClicks(dialog.filter, typed)
+        if accept:
+            dialog.accept()  # refused by the dialog itself when nothing matches
+        return dialog.result()
+    monkeypatch.setattr(sl.ChoiceDialog, "exec_", fake_exec)
+
+
+def test_q_and_w_set_each_player_s_character_and_undo_takes_it_back(labeler, monkeypatch):
+    window, press, _ = labeler
+    sl = sys.modules["scene_labeler"]
+    game = window._current_game
+    _answer_dialog(sl, monkeypatch, "min m")
+    press(Qt.Key_Q)
+    _answer_dialog(sl, monkeypatch, "game")
+    press(Qt.Key_W)
+    assert game.extra["character_p1"] == "min_min"
+    assert game.extra["character_p2"] == "mr_game_and_watch"
+    assert "Min Min" in window.label_panel.character_labels["character_p1"].text()
+    saved = window.video_labels.to_dict()["games"][0]
+    assert saved["character_p1"] == "min_min" and saved["character_p2"] == "mr_game_and_watch"
+    press(Qt.Key_Z, Qt.ControlModifier)
+    assert "character_p2" not in window._current_game.extra
+    assert window._current_game.extra["character_p1"] == "min_min"
+
+
+def test_cancelling_or_matching_nothing_sets_no_character(labeler, monkeypatch):
+    window, press, _ = labeler
+    sl = sys.modules["scene_labeler"]
+    _answer_dialog(sl, monkeypatch, "ken", accept=False)
+    press(Qt.Key_Q)
+    _answer_dialog(sl, monkeypatch, "no such fighter")
+    press(Qt.Key_Q)
+    assert "character_p1" not in window._current_game.extra
+    assert not window.undo_stack
+
+
+def test_q_no_longer_quits_and_ctrl_q_does(labeler, close_prompts, monkeypatch):
+    window, press, _ = labeler
+    sl = sys.modules["scene_labeler"]
+    _answer_dialog(sl, monkeypatch, "", accept=False)
+    press(Qt.Key_Q)
+    assert window.isVisible()
+    press(Qt.Key_Q, Qt.ControlModifier)
+    assert not window.isVisible()
+
+
+def test_saving_reminds_which_games_still_have_unknown_fields(labeler, monkeypatch):
+    window, press, _ = labeler
+    sl = sys.modules["scene_labeler"]
+    press(Qt.Key_S, Qt.ControlModifier)
+    message = window.statusBar().currentMessage()
+    assert "Still unknown - Game 1: Stage, Player 1 character (left), Player 2 character (right)" in message
+    window._current_game.stage = "battlefield"
+    for key, name in ((Qt.Key_Q, "ken"), (Qt.Key_W, "sonic")):
+        _answer_dialog(sl, monkeypatch, name)
+        press(key)
+    press(Qt.Key_S, Qt.ControlModifier)
+    assert "Still unknown" not in window.statusBar().currentMessage()
+
+
+def test_the_character_keys_and_roster_are_the_schema_s(labeler):
+    sl = sys.modules["scene_labeler"]
+    schema = json.loads((Path(__file__).resolve().parent.parent / "label_format" / "schemas"
+                         / "runitback.json").read_text())
+    fields = {f["id"]: f for f in schema["group_fields"] if f["id"].startswith("character")}
+    assert [(f, fields[f]["name"], fields[f]["key"]) for f in fields] == list(sl.CHARACTER_FIELDS)
+    assert {v["id"]: v["name"] for v in fields["character_p1"]["values"]} == sl.CHARACTER_NAMES

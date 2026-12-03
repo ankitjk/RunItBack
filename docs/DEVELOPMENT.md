@@ -8,6 +8,31 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### December 3, 2026 - Characters Recorded Per Game, and a Coverage Count
+
+**Session Goal:** record which characters are played in each labelled game, so the owner can see which characters and stages have few labelled games and choose what to label next. Asked for by the owner on 2026-12-03 through the web labeller's session. It is a record of coverage, not a training input, and doubles sets are out of scope.
+
+**Changes:**
+- `tools/make_label_schema.py`, `label_format/schemas/runitback.json` - two per-game fields beside the stage: `character_p1` ("Player 1 character (left)", key Q) and `character_p2` ("Player 2 character (right)", key W), default `unknown`. Player 1 is the left HUD, as in `analyze --player`. The values are the 86 fighters in `data/characters.json`, the detector's roster, sorted by name; an id is the name spelled as its reference images are (`mr_game_and_watch`, `pyra_mythra`). Q and W are not class keys and not keys the web labeller reserves.
+- No change to the label-file format or `tools/label_segments.py`: a per-game field is stored on the game under its id, and fields the desktop tool does not know are kept on save.
+- `tools/label_coverage.py` (new) - games and labelled minutes per character and per stage, training and gold apart, and the characters with no labelled game. A mirror match counts once; a game with no labels is not counted; a field never set counts as unknown.
+- `tools/scene_labeler.py` - the desktop tool sets the same two fields, as the owner asked ("the same functionalities as the web labeller", read here as: for these per-game fields). Q and W open a list of the roster that narrows as you type, and Enter takes the highlighted fighter; the value is stored on the game under the field's id and Ctrl+Z undoes it. The game panel shows both characters, and a stage or character still unknown is amber. Saving adds a reminder naming each labelled game with an unknown stage or character; it does not refuse the save. **Quit moved from Q to Ctrl+Q**, so the keys match the schema's.
+- `tests/test_scene_labeler_keys.py` - Q and W set and undo a character, cancelling or matching nothing sets none, Q no longer quits, the save reminder, and the tool's fields, keys and roster equal the schema's.
+- `tests/test_label_coverage.py` (new), `tests/test_label_format.py` - the counting rules; the fields list the whole roster, name the side, and use no taken key; an id matches its reference images.
+- `label_format/README.md`, `docs/ARCHITECTURE.md`, `CLAUDE.md` - the fields and the tool.
+
+**Results:**
+- `.venv/bin/python -m pytest -m "not slow"`: 242 passed (228 before: 7 coverage tests, 2 schema tests, 5 desktop-tool tests). `scripts/check_docs.py` passes. `ruff check` on the changed files reports only the line-length finding in `tools/scene_labeler.py` that was there before. The slow tests were not run; nothing they cover changed.
+- `tools/label_coverage.py` today: all 5 labelled games (3 training, 2 gold) are "unknown" for character, since none was recorded; the 3 training games are on Battlefield, Final Destination and Smashville, and the 2 gold games have no stage set.
+
+**Left Open:**
+- The five existing labelled games have no character recorded, and the two gold games no stage; the owner sets them in the desktop tool (gold label edits are the owner's).
+- The new dialog was driven by tests off-screen only; it has not been tried by hand in a window.
+- The import does not check that a stage or character value is one the schema lists; the coverage table shows such a value as "not in the schema".
+- The fields go live on the web labeller's page when this reaches `main`, since it reads the schema by address.
+
+---
+
 ### December 3, 2026 - A Published List of Videos Not to Label
 
 **Session Goal:** stop community labellers before they label a video whose labels cannot be used, decided by the owner when the web labeller's submissions were designed.
