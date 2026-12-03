@@ -31,6 +31,7 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 - Which of several submissions for one video is imported, and whether games from two files can be merged, is not decided. The import still takes one file per video.
 
 **Minor:**
+- `label_format/README.md` - a handle in `labelled_by` is no longer always a name the person chose. The web labeller turned on Discord sign-in on 2026-12-03 (its pull request 25); on the public page the handle is now a code its receiving program makes from the Discord account, and a typed name remains only on a page run locally. The email check in `tools/import_labels.py` is unchanged and accepts such a code.
 - `label_format/README.md` - says the list's reason ids are fixed. The web labeller (its pull request 23) names `gold` and `benchmark` in code, to let the owner open a gold file for such a video, so a rename here would break that.
 
 ---
