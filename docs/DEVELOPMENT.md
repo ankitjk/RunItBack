@@ -2,11 +2,75 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** December 3, 2026
+**Last Updated:** December 8, 2026
 
 ---
 
 ## Changelog
+
+### December 6, 2026 - Damage Reading Measured and Fixed (ISSUE-001, ISSUE-002, ISSUE-014)
+
+**Session Goal:** The owner asked for a thorough check of how each player's damage is read, since neutral, advantage and disadvantage are built on it, and then for the first two steps of the plan that came out of it: a damage test set, and a tighter crop with a new parser.
+
+**Problem:**
+- Nothing measured damage reading. The tests held four crops; the stock-loss benchmark was the only signal.
+- A first measurement (the old reader over game 1 of four benchmark sets, 2,608 reads, 72 random ones checked against the picture) found 39 of 67 legible numbers right (58%), 15 wrong, 13 with no value. Between consecutive reads half a second apart there were 143 jumps of more than 70% and 229 falls that were not a reset to 0. Of 335 "hits" (a rise of 4% or more), 143 were those jumps.
+- Causes, from the crops and the raw text:
+  - The damage region started below the top of the digits (cutting about a third of their height), ran down through the player tag and stock icons, and on P1 cut the leading digit of a three-digit number (ISSUE-001, ISSUE-014).
+  - The parser joined every text box and took the first number in the joined text, so a tag or the small decimal part could win ("izz" read as 122; "62", ".3%" read as 3). Letter-for-digit swaps were applied to tags. Confidence was the average over all boxes, so a tag at 0.99 carried a poor read of the digits past the threshold.
+  - The small decimal digit glued to the number put it over 999, which was discarded (ISSUE-002): above 100% the old reader gave no value 39% of the time.
+
+**Changes:**
+- `runitback/cv/ui_detector.py` - `P1_DAMAGE_ROI`/`P2_DAMAGE_ROI` now hold the damage number only, `(0.255, 0.835, 0.375, 0.922)` and `(0.640, 0.835, 0.760, 0.922)`. The HUD sits in the same place on all seven broadcasts checked (the six benchmark sets' four distinct overlays and the three labelled videos, 720p and 1080p). The old regions stay as `P1/P2_DAMAGE_PANEL_ROI`, used only by `detect_damage_display()`: game detection reads HUD presence from it with brightness thresholds set on that region, so it is left exactly as it was.
+- `runitback/cv/ocr.py` - fixes ISSUE-001, ISSUE-002, ISSUE-014:
+  - `extract_damage_value()` now judges one text box: rejects text with more letters than digits, swaps look-alike letters only in text that is mostly digits, and returns the whole number. The decimal is dropped because it is read too unreliably ("68", "3%" in one frame, "68.3%" in the next).
+  - `damage_from_text_boxes()` takes the first box that is a number, with that box's own confidence.
+  - `read_whole_crop()` - when text detection finds nothing, the recognition model reads the region alone, and the text is used only if it shows where the whole number ends (it has the point, or is "0%"). Added after checking the truth set: detection found nothing on 5 plain "0.0%" displays, and a missed 0% hides the reset after a stock loss. It recovered all 5 and made no phantom on the 26 moments with no number.
+- `tools/damage_truth.py`, `data/damage_truth/damage_truth.json` - the test set. 360 reads: 20 moments (4 of them near a ground-truth stock loss on the benchmark sets) for both players in each of 9 videos. The file names moments, not crops, so a change of crop is scored by the same truth. `score` runs the current reader; `review` writes a local page for a person to correct the numbers; `sample` chooses moments and fills them in.
+- `tests/test_damage_parsing.py`, `tests/test_frame_detectors.py`, `tests/test_damage_truth.py`; `tests/fixtures/frames/damage_*.png` - parser cases are now raw texts PaddleOCR returned; the three expected failures for ISSUE-001, -002 and -014 pass and are no longer marked. The four damage crops were cut again with the new region (same video, same moments).
+- `docs/ARCHITECTURE.md` (section 3), `docs/ISSUES.md`, `README.md` (known limitations), `CLAUDE.md` (code map).
+
+**Results:**
+- `tools/damage_truth.py score`, 360 reads, visible numbers right, against the truth as reviewed by the owner on December 8:
+
+  | | Old reader (main) | New reader |
+  |---|---|---|
+  | All 337 visible numbers | 245 (72.7%), 56 wrong, 36 missed | 323 (95.8%), 8 wrong, 6 missed |
+  | The 291 not seen while tuning | 216 (74.2%) | 279 (95.9%) |
+  | Damage 100 or more (101) | 43 (42.6%) | 98 (97.0%) |
+  | Damage under 100 (236) | 202 (85.6%) | 225 (95.3%) |
+  | Phantom value on the 23 moments with no number | 11 | 0 |
+
+- How far to trust it: the truth was filled in by the new reader and then every read was checked against its picture by Claude (16 corrected). The owner then reviewed all 360 in the review page on December 8 and changed 6, all during a hit animation or behind an effect: four that Claude had marked unreadable now hold a number (11, 12, 68, 105), one number became unreadable, and one 99 became 9 (`checked_by` is now `human`). Against Claude's version the scores were 245 of 334 (73.4%) and 324 of 334 (97.0%). The review page's script had a syntax error (a newline inside a string) and showed no cards until it was fixed that day. The parser's first-box rule was written after seeing game 1 of four of these sets, and the fallback after seeing the truth set's five missed zeros, so the new reader's score is somewhat flattering; the old reader's is not affected.
+- Fast tests: 291 passed.
+- Stock-loss benchmark (all 6 sets, 20 games, 89 losses; Gemini off; one run, on this entry's working tree, `detector.py` untouched): recall 97.8% (87/89), 2 false positives, precision 97.8%. October 24 baseline, same configuration: 83.1% (74/89), 27 false positives, 73.3%.
+
+  | Set | Recall now | FP now | Recall Oct 24 | FP Oct 24 |
+  |---|---|---|---|---|
+  | Ken vs King Dedede | 100% (8/8) | 0 | 100% (8/8) | 0 |
+  | Ken vs Sonic | 100% (13/13) | 0 | 92% (12/13) | 4 |
+  | Dark Pit vs Ken | 100% (18/18) | 0 | 89% (16/18) | 3 |
+  | Steve vs Palutena | 96% (22/23) | 2 | 65% (15/23) | 12 |
+  | Cloud vs Pit | 93% (13/14) | 0 | 100% (14/14) | 0 |
+  | Mario vs Ness | 100% (13/13) | 0 | 69% (9/13) | 8 |
+
+  - One set got worse: Cloud vs Pit now misses the game-ending stock of game 2 (7:31, P2), which the old reader caught. Not diagnosed (ISSUE-031).
+  - Other miss: Steve vs Palutena game 1, 2:09, P2. False positives: Steve vs Palutena game 1 at 1:02 (P2) and game 4 at 14:34 (P1). No wrong-player cases.
+  - The detection thresholds were not retuned, so these sets were not fitted to; the reader's parser rules were written after seeing game 1 of four of them (see above).
+  - `GEMINI_API_KEY` was set in the shell (exported from the Keychain by `~/.zprofile`), so the run removed it for its own process: `env -u GEMINI_API_KEY .venv/bin/python tools/test_stock_losses.py`. The log shows the no-key warnings throughout and no Gemini cache was written.
+
+**Tried and rejected:**
+- Recognition without text detection for every read: 0.06s a read against 0.25s, but the decimal is glued on (90.6% read as 906) and consecutive reads jumped as often as the old reader's (172 jumps over 70% in 2,468 steps).
+- Treating a number without a point as N.N with the point lost: wrong, since the large digits usually come back alone ("68").
+
+**Left Open:**
+- ISSUE-029 (found): the tracking accepts a rise or fall that cannot happen, so the remaining misreads (hit animation: 26 read as 2; 77.8 read as 778) still make phantom hits. Step 3 of the plan.
+- ISSUE-030 (found): a missing read is replaced by the last value for ever.
+- ISSUE-003 and ISSUE-004 were tuned around the old reads and have not been re-checked.
+- No ground truth yet for neutral, advantage and disadvantage themselves.
+- A stream that shrinks the game feed inside an overlay would break the fixed regions; none of the nine videos does.
+
+---
 
 ### December 3, 2026 - Plan: a Pop-up of Wanted Characters and Stages, Deferred
 

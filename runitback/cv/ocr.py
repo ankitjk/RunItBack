@@ -39,6 +39,22 @@ def get_ocr():
     return _ocr_instance
 
 
+# The recognition model the OCR pipeline above uses, loaded a second time to
+# read a whole crop without text detection (read_whole_crop).
+_RECOGNITION_MODEL = "en_PP-OCRv5_mobile_rec"
+_recognizer_instance = None
+
+
+def get_recognizer():
+    """Get or create the recognition-only model (lazy loading)."""
+    global _recognizer_instance
+    if _recognizer_instance is None:
+        from paddleocr import TextRecognition
+
+        _recognizer_instance = TextRecognition(model_name=_RECOGNITION_MODEL, enable_mkldnn=False)
+    return _recognizer_instance
+
+
 def _init_ocr_worker():
     """Initialize OCR instance in worker process."""
     global _ocr_instance
@@ -119,35 +135,117 @@ def preprocess_damage_roi(roi: np.ndarray) -> np.ndarray:
     return padded
 
 
+# Letters OCR gives for a digit. Applied only to text that is mostly digits
+# already, so a player tag is never turned into a number (ISSUE-001).
+_LOOKALIKES = str.maketrans("OoSsIlZBG", "005511286")
+# The whole text when OCR reads a lone digit as a letter: "O" for the 0 of 0.0%.
+_LONE_LETTER_DIGITS = {"O": 0.0, "o": 0.0, "I": 1.0, "l": 1.0}
+
+
 def extract_damage_value(text: str) -> float | None:
-    """Extract numeric damage value from OCR text.
+    """The whole-number damage in one piece of OCR text, or None.
+
+    The game always shows damage as N.N%, with the decimal digit and the % much
+    smaller than the rest. OCR usually returns the large digits as their own
+    piece of text ("118"), sometimes with the small part attached ("118.9%",
+    "118:", and with the point lost "1189" or "1189%"). The decimal digit is
+    read too unreliably to use, so only the whole number is returned.
 
     Args:
-        text: Raw OCR text output
+        text: One text box from OCR
 
     Returns:
-        Damage value as float, or None if parsing fails
+        Damage as a whole number (float), or None if the text is not a damage
+        number: mostly letters (a player tag), or only the small decimal part.
     """
-    # Remove common OCR artifacts and normalize
-    text = text.strip().upper()
+    token = text.strip().replace(" ", "")
+    if token in _LONE_LETTER_DIGITS:
+        return _LONE_LETTER_DIGITS[token]
 
-    # Remove percentage symbol and common misreads
-    text = text.replace("%", "").replace("S", "5").replace("O", "0")
-    text = text.replace("I", "1").replace("L", "1").replace("Z", "2")
-    text = text.replace("B", "8").replace("G", "6")
+    letters = sum(c.isalpha() for c in token)
+    digits = sum(c.isdigit() for c in token)
+    if digits == 0 or letters > digits:
+        return None
 
-    # Try to find a number pattern (allowing decimal for high damage)
-    match = re.search(r"(\d+\.?\d*)", text)
-    if match:
-        try:
-            value = float(match.group(1))
-            # SSBU damage caps at 999%
-            if 0 <= value <= 999:
-                return value
-        except ValueError:
-            pass
+    token = token.translate(_LOOKALIKES).lstrip("-/|\\'")
+    with_point = re.match(r"(\d{1,3})[.,:]", token)
+    if with_point:
+        return float(with_point.group(1))
 
-    return None
+    run = re.match(r"\d+", token)
+    if not run:
+        return None
+    number = run.group(0)
+    if token.endswith("%"):
+        # "N...N%" with no point: the last digit is the decimal. A single digit
+        # before the % is the decimal part alone, with the large digits missed.
+        number = number[:-1]
+    elif len(number) == 4:
+        number = number[:3]  # "1189" is 118.9 with the point lost (ISSUE-002)
+    if not 1 <= len(number) <= 3:
+        return None
+    return float(number)
+
+
+def damage_from_text_boxes(
+    texts: list[str],
+    scores: list[float],
+    confidence_threshold: float = 0.3,
+) -> tuple[float | None, float]:
+    """Damage from the text boxes OCR found in a damage region.
+
+    Takes the first box, in OCR's reading order, that is a damage number. The
+    large digits come first; the small decimal part and anything else follow.
+    Each box is judged alone, with its own confidence: joining them let a
+    confident tag carry a poor read of the digits past the threshold.
+
+    Returns:
+        Tuple of (damage_value, confidence of the box used). The value is None,
+        with the highest confidence seen, when no box is a damage number.
+    """
+    best_score = 0.0
+    for text, score in zip(texts, scores):
+        score = float(score)
+        best_score = max(best_score, score)
+        if score < confidence_threshold:
+            continue
+        damage = extract_damage_value(text)
+        if damage is not None:
+            return damage, score
+    return None, best_score
+
+
+# The whole display read as one line: "0.0%", "-0.0%", "O.%", "17.0%", or "0%".
+_FULL_DISPLAY = re.compile(r"^[-']?(\d{1,3})[.,]\d?%?$|^(0)%$")
+
+
+def damage_from_whole_crop_text(text: str) -> float | None:
+    """Damage from the damage region read as a single line of text, or None.
+
+    Read this way the small decimal digit is glued to the large ones ("90.6%"
+    comes back as "906"), so the text is used only when it shows where the
+    whole number ends: it has the decimal point, or is "0%".
+    """
+    token = text.strip().replace(" ", "").translate(_LOOKALIKES)
+    match = _FULL_DISPLAY.match(token)
+    if not match:
+        return None
+    return float(match.group(1) or match.group(2))
+
+
+def read_whole_crop(roi: np.ndarray, confidence_threshold: float = 0.3) -> tuple[float | None, float]:
+    """Read a damage region without text detection.
+
+    Text detection sometimes finds nothing in a region that shows a number,
+    most often a plain "0.0%"; a missed 0% hides the reset after a stock loss.
+    Recognition alone still reads those.
+    """
+    result = list(get_recognizer().predict(roi))[0]
+    text, score = result["rec_text"], float(result["rec_score"])
+    logger.debug(f"OCR detected: '{text}' (conf: {score:.2f}, no text boxes found)")
+    if score < confidence_threshold:
+        return None, score
+    return damage_from_whole_crop_text(text), score
 
 
 def read_damage_percentage(
@@ -157,11 +255,12 @@ def read_damage_percentage(
     """Read damage percentage from an image region.
 
     Args:
-        roi: BGR image containing the damage percentage
+        roi: BGR image of a player's damage number (P1_DAMAGE_ROI / P2_DAMAGE_ROI)
         confidence_threshold: Minimum OCR confidence to accept result
 
     Returns:
-        Tuple of (damage_value, confidence). damage_value is None if OCR fails.
+        Tuple of (damage_value, confidence). damage_value is a whole number, or
+        None if OCR fails or finds no damage number.
     """
     if roi is None or roi.size == 0:
         return None, 0.0
@@ -191,20 +290,11 @@ def read_damage_percentage(
             return _read_damage_old_format(results, confidence_threshold)
 
         if not texts:
-            return None, 0.0
+            return read_whole_crop(roi, confidence_threshold)
 
-        # Combine all detected text
-        all_text = " ".join(texts)
-        avg_confidence = sum(scores) / len(scores) if scores else 0.0
-
-        logger.debug(f"OCR detected: '{all_text}' (conf: {avg_confidence:.2f})")
-
-        if avg_confidence < confidence_threshold:
-            logger.debug(f"Low OCR confidence: {avg_confidence:.2f} for text: {all_text}")
-            return None, avg_confidence
-
-        damage = extract_damage_value(all_text)
-        return damage, avg_confidence
+        damage, confidence = damage_from_text_boxes(list(texts), list(scores), confidence_threshold)
+        logger.debug(f"OCR detected: '{' '.join(texts)}' (conf: {confidence:.2f})")
+        return damage, confidence
 
     except Exception as e:
         logger.warning(f"OCR error: {e}")
@@ -214,10 +304,9 @@ def read_damage_percentage(
 def has_damage_digits(roi: np.ndarray) -> bool | None:
     """Whether OCR finds any digit in a player's damage region.
 
-    At the GAME! screen the losing player's damage number disappears, leaving
-    only their name tag, while the winner's stays on screen. This checks the raw
-    OCR text rather than the parsed value, because tags themselves can parse as
-    numbers ("gleeb glob" -> 61, ISSUE-001).
+    At the GAME! screen the losing player's damage number disappears,
+    while the winner's stays on screen. This checks the raw OCR text for any
+    digit, so the small decimal part alone still counts as a number on screen.
 
     Args:
         roi: BGR image of the damage region
@@ -250,10 +339,8 @@ def _read_damage_old_format(results, confidence_threshold: float) -> tuple[float
     if not results or not results[0]:
         return None, 0.0
 
-    all_text = ""
-    total_confidence = 0.0
-    count = 0
-
+    texts: list[str] = []
+    scores: list[float] = []
     for line in results[0]:
         if line and len(line) >= 2:
             text_info = line[1]
@@ -265,20 +352,10 @@ def _read_damage_old_format(results, confidence_threshold: float) -> tuple[float
             else:
                 text = str(text_info)
                 confidence = 0.5
-            all_text += text
-            total_confidence += confidence
-            count += 1
+            texts.append(text)
+            scores.append(confidence)
 
-    if count == 0:
-        return None, 0.0
-
-    avg_confidence = total_confidence / count
-
-    if avg_confidence < confidence_threshold:
-        return None, avg_confidence
-
-    damage = extract_damage_value(all_text)
-    return damage, avg_confidence
+    return damage_from_text_boxes(texts, scores, confidence_threshold)
 
 
 def read_damage_with_fallback(

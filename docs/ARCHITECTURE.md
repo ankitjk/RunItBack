@@ -76,15 +76,45 @@ first GAME! that passes the flash check (it was sometimes the finishing blow).
 
 `runitback/cv/ocr.py`; regions in `runitback/cv/ui_detector.py`.
 
-- PaddleOCR (English; orientation and unwarping off) on each player's damage
-  region, normalised `(x1, y1, x2, y2)`: P1 `(0.27, 0.87, 0.44, 0.98)`,
-  P2 `(0.64, 0.87, 0.76, 0.98)`.
-- The parser substitutes common misreads (O->0, S->5, ...) and accepts 0-999.
-- Reads below 0.3 confidence are discarded (`read_damage_percentage` default).
+- PaddleOCR (English, PP-OCRv5; orientation and unwarping off) on each player's
+  damage number, normalised `(x1, y1, x2, y2)`: P1 `(0.255, 0.835, 0.375, 0.922)`,
+  P2 `(0.640, 0.835, 0.760, 0.922)`. The region holds the number only, wide
+  enough for three digits, and ends above the player tag. The game feed must
+  fill the frame; checked on seven broadcasts at 720p and 1080p.
+- The game shows damage as N.N%, the decimal digit and % much smaller. OCR
+  returns the large digits as the first text box in most frames.
+  `damage_from_text_boxes()` takes the first box that `extract_damage_value()`
+  accepts as a number, judged alone with its own confidence (0.3 or more).
+- **Only the whole number is returned.** The decimal digit is read too
+  unreliably to use.
+- `extract_damage_value()` rejects text with more letters than digits (a tag),
+  and swaps look-alike letters for digits (O->0, S->5, ...) only in text that
+  is mostly digits. A lone "O" is 0. A 4-digit run is N.N with the point lost.
+- When text detection finds nothing, `read_whole_crop()` reads the region with
+  the recognition model alone, and the result is used only if it shows where
+  the whole number ends (`0.0%`, `17.0%`, `0%`). This recovers a plain "0.0%"
+  that detection misses.
 - `has_damage_digits()` says whether the raw text has any digit - used to tell
-  a blank damage display from a misread.
-- Known failures (tags read as damage, merged decimals, clipped leading digit):
-  ISSUE-001, -002, -014. Parallel OCR exists but is off (ISSUE-011).
+  a blank damage display from a number at the GAME! screen.
+- `P1/P2_DAMAGE_PANEL_ROI` are the older, larger regions. Only
+  `detect_damage_display()` uses them, for HUD presence in game detection.
+- **Measured** with `tools/damage_truth.py score` against
+  `data/damage_truth/damage_truth.json`: 360 reads (20 moments x 2 players in
+  each of the 6 benchmark sets and 3 labelled videos), each with the whole
+  number on screen or null where none can be read. December 8, 2026: 323 of
+  337 visible numbers right (95.8%), 8 wrong, 6 missed, no phantom on the 23
+  moments with no number; at 100% damage and above, 98 of 101. The reader
+  before December 6 scored 245 of 337 (72.7%), 11 phantoms, and 43 of 101. The
+  truth was filled in by the reader, checked against each picture by Claude,
+  then reviewed by the owner (`checked_by` in the file); the parser's rules
+  were written after seeing reads from these videos.
+- Remaining misreads come mostly from the hit animation (digits spread apart
+  or faded) and are for the tracking to reject (ISSUE-029). Parallel OCR
+  exists but is off (ISSUE-011).
+
+Tried and rejected: recognition without text detection for every read (four
+times faster, 0.06s against 0.25s, but the decimal is glued on - 90.6% comes
+back as 906 - and consecutive reads then jump as often as the old reader's).
 
 ## 4. Scene classification
 
@@ -247,8 +277,9 @@ right, 0 wrong, 3 undecided and was adopted.
 
 **Benchmark** (`tools/test_stock_losses.py`; 6 sets, 20 games, 89 hand-labelled
 losses; a detection must be within 5s and credit the right player): recall
-83.1% (74/89), 27 false positives, precision 73.3% - October 24, 2026, Gemini
-off. Per-set results are in the README. Runs with and without Gemini are not
+97.8% (87/89), 2 false positives, precision 97.8% - December 6, 2026, Gemini
+off (before the damage reader of section 3: 83.1%, 27 false positives, October
+24, 2026). Per-set results are in the README. Runs with and without Gemini are not
 comparable.
 
 ## 7. Stages (detector switched off)

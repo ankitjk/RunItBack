@@ -67,12 +67,21 @@ class UIState:
 # SSBU UI Layout (normalized coordinates 0-1)
 # These are approximate and may need tuning based on video resolution
 
-# Damage percentage regions (bottom of screen)
+# Damage number regions (bottom of screen)
 # Format: (x_start, y_start, x_end, y_end) as fractions of frame dimensions
-# The damage numbers appear as large text near center-bottom of screen
-# P1 damage ~27-44% from left, P2 damage ~64-76% from left
-P1_DAMAGE_ROI = (0.27, 0.87, 0.44, 0.98)  # Player 1 (left-center)
-P2_DAMAGE_ROI = (0.64, 0.87, 0.76, 0.98)  # Player 2 (right-center)
+# Each holds the damage number only: the large digits with the small ".N%"
+# beside them, wide enough for three digits. It ends above the player tag,
+# which OCR used to read as damage (ISSUE-001), and starts above and left of
+# the digits, which the old region clipped (ISSUE-014). Measured on seven
+# broadcasts at 720p and 1080p; the game feed must fill the frame.
+P1_DAMAGE_ROI = (0.255, 0.835, 0.375, 0.922)  # Player 1 (left-center)
+P2_DAMAGE_ROI = (0.640, 0.835, 0.760, 0.922)  # Player 2 (right-center)
+
+# The damage panel as a whole (lower part of the number, tag, stock icons).
+# Only detect_damage_display() uses these, to tell whether a HUD is on screen;
+# its brightness thresholds were set on this region, so it is kept as it was.
+P1_DAMAGE_PANEL_ROI = (0.27, 0.87, 0.44, 0.98)
+P2_DAMAGE_PANEL_ROI = (0.64, 0.87, 0.76, 0.98)
 
 # Stock indicator regions (below player names, at very bottom of screen)
 # Stock icons appear as small character head icons below the damage percentage
@@ -190,7 +199,7 @@ def detect_damage_display(frame: np.ndarray, player: int) -> bool:
     Returns:
         True if damage display is detected
     """
-    roi_coords = P1_DAMAGE_ROI if player == 1 else P2_DAMAGE_ROI
+    roi_coords = P1_DAMAGE_PANEL_ROI if player == 1 else P2_DAMAGE_PANEL_ROI
     roi = get_roi(frame, roi_coords)
 
     if roi.size == 0:

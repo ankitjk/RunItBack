@@ -59,7 +59,7 @@ you measured rather than presenting a misleading delta.
   expected for
 - Right-time-wrong-player cases listed separately from genuine misses
 
-## Baseline (measured WITHOUT Gemini, October 24, 2026)
+## Baseline (measured WITHOUT Gemini, December 6, 2026)
 
 The current configuration. The only with-Gemini run (January 11: 75.3%, 67/89)
 predates large code changes and is not a baseline for anything.
@@ -67,15 +67,16 @@ predates large code changes and is not a baseline for anything.
 | Video | Recall | False positives |
 |-------|--------|-----------------|
 | Ken vs King Dedede | 100% (8/8) | 0 |
-| Cloud vs Pit | 100% (14/14) | 0 |
-| Ken vs Sonic | 92% (12/13) | 4 |
-| Dark Pit vs Ken | 89% (16/18) | 3 |
-| Mario vs Ness | 69% (9/13) | 8 |
-| Steve vs Palutena | 65% (15/23) | 12 |
-| **Total** | **83.1% (74/89)** | **27** (precision 73.3%) |
+| Ken vs Sonic | 100% (13/13) | 0 |
+| Dark Pit vs Ken | 100% (18/18) | 0 |
+| Mario vs Ness | 100% (13/13) | 0 |
+| Steve vs Palutena | 96% (22/23) | 2 |
+| Cloud vs Pit | 93% (13/14) | 0 |
+| **Total** | **97.8% (87/89)** | **2** (precision 97.8%) |
 
-Steve vs Palutena is the worst case and the most informative - it is dense
-with the OCR failures in `docs/ISSUES.md` (ISSUE-001 to 004).
+Steve vs Palutena holds both false positives and one of the two misses; the
+other miss is ISSUE-031 (Cloud vs Pit). The October 24, 2026 run, before the
+damage reader was replaced, scored 83.1% (74/89) with 27 false positives.
 
 ## Do not
 
