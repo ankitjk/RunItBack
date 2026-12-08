@@ -38,23 +38,24 @@ loser's damage number disappears while the winner's stays on screen.
 
 Stock-loss detection against hand-labeled timestamps for 6 full tournament
 sets (a detection must be within 5s **and** credit the right player). Measured
-October 24, 2026, **without** a Gemini key:
+December 6, 2026, **without** a Gemini key:
 
 | Set | Recall | False positives |
 |-----|--------|-----------------|
 | Ken vs King Dedede | 100% (8/8) | 0 |
-| Cloud vs Pit | 100% (14/14) | 0 |
-| Ken vs Sonic | 92% (12/13) | 4 |
-| Dark Pit vs Ken | 89% (16/18) | 3 |
-| Mario vs Ness | 69% (9/13) | 8 |
-| Steve vs Palutena | 65% (15/23) | 12 |
-| **Total** | **83.1% (74/89)** | **27** (precision 73.3%) |
+| Ken vs Sonic | 100% (13/13) | 0 |
+| Dark Pit vs Ken | 100% (18/18) | 0 |
+| Mario vs Ness | 100% (13/13) | 0 |
+| Steve vs Palutena | 96% (22/23) | 2 |
+| Cloud vs Pit | 93% (13/14) | 0 |
+| **Total** | **97.8% (87/89)** | **2** (precision 97.8%) |
 
-On the four sets measured the day before, recall rose from 72.6% to 82.3% after
-final-stock detection stopped depending on Gemini: missed final stocks went from
-9 to 1. The weakest set, Steve vs Palutena, is dense with block and particle
-effects over the damage display; its remaining failures are diagnosed in
-[docs/ISSUES.md](docs/ISSUES.md).
+The run before it (October 24, 2026) scored 83.1% (74/89) with 27 false
+positives. The difference is the damage reader: it now reads a region holding
+only the number, and no longer turns player tags or clipped digits into damage
+values. Nothing else in detection changed. The two losses still missed and the
+two false positives are listed in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
+(December 6, 2026); known causes are in [docs/ISSUES.md](docs/ISSUES.md).
 
 **Gemini** is strongly recommended for character identification - without it,
 template matching named Steve vs Palutena as Little Mac vs Zero Suit Samus.
@@ -287,8 +288,9 @@ Open bugs are tracked in [docs/ISSUES.md](docs/ISSUES.md). The main ones:
   Small Battlefield, Final Destination, Pokémon Stadium 2, Smashville, Town and
   City, Kalos Pokémon League, Hollow Bastion), but every game currently reports
   `unknown`.
-- **OCR misreads** - player tags under the damage number can be read as damage,
-  and a leading digit can be clipped, causing missed or misattributed stock losses.
+- **OCR misreads** - about 4% of damage readings are wrong or missing, mostly
+  while the number shakes after a hit (323 of 337 right on a 360-read check,
+  `tools/damage_truth.py`). The tracking does not yet reject an impossible jump.
 - **False positives** - OCR misreads can register a death that did not happen
   (27 across the benchmark), and a 3-stock cap then has to choose which
   detections to keep.

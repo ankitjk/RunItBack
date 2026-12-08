@@ -51,6 +51,8 @@ def test_menu_frame_is_not_gameplay():
 
 
 # --- Damage OCR on the exact crops the pipeline reads (PaddleOCR) ---
+# Steve vs Palutena (nmzdyQz6msI) at 88.5s and 98.0s, cut with P1/P2_DAMAGE_ROI.
+# The reader returns the whole number; the small decimal digit is not read.
 
 @pytest.fixture(scope="module")
 def read_damage():
@@ -60,21 +62,19 @@ def read_damage():
 
 
 def test_reads_high_damage(read_damage):
-    # On screen: 113.8%. OCR drops the small decimal digit.
-    assert read_damage("damage_88.5s_p2.png") == pytest.approx(113.8, abs=1.0)
+    # On screen: 113.8%.
+    assert read_damage("damage_88.5s_p2.png") == 113.0
 
 
 def test_reads_zero_damage(read_damage):
     assert read_damage("damage_98.0s_p2.png") == 0.0
 
 
-@pytest.mark.xfail(strict=True, reason="ISSUE-001: the player tag is read as damage")
 def test_tag_not_read_as_damage(read_damage):
-    # On screen: 142%. OCR reads the tag "gleeb glob" instead and parses it as 61.
-    assert read_damage("damage_98.0s_p1.png") == pytest.approx(142.0, abs=1.0)
+    # On screen: 142.0%. ISSUE-001: the old crop took in the tag "gleeb glob", read as 61.
+    assert read_damage("damage_98.0s_p1.png") == 142.0
 
 
-@pytest.mark.xfail(strict=True, reason="ISSUE-014: leading digit lost at the ROI's left edge")
 def test_leading_digit_not_lost(read_damage):
-    # On screen: 118.9%. The leading "1" sits on the crop's left edge; OCR reads 18.9.
-    assert read_damage("damage_88.5s_p1.png") == pytest.approx(118.9, abs=1.0)
+    # On screen: 118.9%. ISSUE-014: the old crop cut the leading "1"; it read 18.9.
+    assert read_damage("damage_88.5s_p1.png") == 118.0
