@@ -8,6 +8,52 @@ The changelog of RunItBack: what changed in each session, why, and what was meas
 
 ## Changelog
 
+### December 8, 2026 - Damage Tracking Drops Impossible Reads (ISSUE-029, ISSUE-030, ISSUE-031)
+
+**Session Goal:** Step 3 of the damage plan, and the one loss the new reader made the benchmark miss: reject damage changes that cannot happen, stop carrying a missing read for ever, and diagnose ISSUE-031.
+
+**Problem:**
+- The reader fixed on December 6 still gets about 4% of reads wrong or missing, and the tracking used each read as it came. On the 20 benchmark games (15,434 reads, Gemini off) there were 97 rises of more than 70 between two consecutive values and 134 falls that were not a reset to 0. Each is a hit that never happened, or the start of a false stock loss.
+- The misreads are of a few kinds: a digit lost while the number shakes (57 read as 5 or 7), the decimal glued on (41.4 read as 414, often on several frames of a still display), and a leading digit lost as the number fades before a stock loss (153 read as 53).
+- ISSUE-031: in Cloud vs Pit game 2, P1 loses a stock at 7:22 and P2 the last one at 7:31. P1's loss was detected at 444.5s and GAME! at 452.0s. The final-stock pass skips a game when any loss lies in the 8s before GAME!, taking it to be the final stock already found; 444.5s is inside that window by half a second. With the old reader P1's loss was detected earlier and fell outside it.
+- A missing read was replaced by the last value with no limit (ISSUE-030), and the respawn rule treated a player with no value as being at 0%.
+
+**Changes:**
+- `runitback/classification/damage_track.py` (new) - `reject_impossible_reads()` and `carry_forward()`; the rules and their parameters are in docs/ARCHITECTURE.md section 5. They look at the reads on both sides of a read, which the detector can do because it has the whole game - fixes ISSUE-029.
+- `runitback/classification/detector.py`:
+  - `_extract_frame_states()` keeps what the reader returned and `_track_damage()` sets the damage the rules use: impossible reads dropped, then a missing value carried for at most `MAX_CARRIED_FRAMES` (10 frames, 5s) - fixes ISSUE-030. Gaps between reads inside a game are short (the longest in the 20 games is 6 frames), so the limit mostly acts at the end of a game; it changed the damage on 62 frames.
+  - The respawn rule gives no loss to a player whose damage is unknown (it read None as 0%, which would have been a drop from any damage once values can expire).
+  - `_detect_final_stocks_locally()` works out the loser from the blank damage display first, and a recent loss counts as the final stock already found only if it is not the other player's - fixes ISSUE-031.
+- `runitback/classification/states.py` - `FrameState.p1_damage_read`, `p2_damage_read`: the read before tracking, kept for debugging.
+- `tests/test_damage_track.py` (new), `tests/test_stock_loss_logic.py` - the rules on series taken from misreads the reader made; the ISSUE-031 case, which fails without the fix.
+- Docs: `docs/ARCHITECTURE.md` (sections 3, 5, 6), `docs/ISSUES.md`, `README.md` (results, limitations, file layout), `CLAUDE.md` (code map), `.claude/agents/benchmark-runner.md` (baseline), `.claude/agents/ocr-investigator.md` (its list of failure modes still described the tag misreads fixed on December 6).
+
+**Results** (Gemini off; the six benchmark sets, 20 games):
+- Stock-loss benchmark: 89 of 89 matched, no false positive. Before, on the same reads: 87 of 89, 2 false positives. The Cloud vs Pit loss came back with the ISSUE-031 fix; the Steve vs Palutena miss (game 1, 2:09) and both its false positives went with the rules.
+- Tracked damage, consecutive values:
+
+  | | Before | After |
+  |---|---|---|
+  | Rises over 70 | 97 | 0 |
+  | Falls that are not a reset to 0 | 134 | 0 |
+  | Hits (a rise of 4 or more) | 1,209 | 1,163 |
+  | Reads dropped | | 163 of 15,434 (1.1%) |
+
+- State: 157 of 8,372 frames changed (1.9%). Advantage 1,020s to 990s, disadvantage 1,130s to 1,123s, neutral 2,036s to 2,074s. Most in Steve vs Palutena game 1 (7% of frames).
+- How it was measured: `tools/test_stock_losses.py`'s own `analyze_video()`, with the two OCR calls the detector makes answered from a store of this branch's reads keyed by the crop's bytes, so a rerun takes about 10 minutes instead of 70. The store was filled by a run with the rules off, which gave 87 of 89 and 2 false positives, the same as the December 6 run.
+- How far to trust it: the rules and the final-stock change were written while looking at these six sets, and every dropped read was only looked at in the context of the reads around it, not against its picture. 100% here means the known failures on these sets are gone. No video outside the benchmark has been run, and nothing yet measures whether the neutral, advantage and disadvantage times are right (step 5 of the plan).
+- Fast tests: 312 passed.
+
+**Tried and rejected:**
+- Dropping an excursion as soon as one later read is back at the earlier damage. In Ken vs Sonic game 3 a hit from 0 to 33 was read four times, then 57 was read as 7, and all four 33s were dropped. A return now counts only if the read after it stays there.
+
+**Left Open:**
+- ISSUE-003 and ISSUE-004 are unchanged in the code; the benchmark no longer shows either.
+- The decimal glued on (41.4 read as 414) is common enough to be worth fixing in the reader; the tracking drops it, but a wrong first read of a game cannot be judged.
+- A full uncached run of `tools/test_stock_losses.py` on this branch has not been done.
+
+---
+
 ### December 6, 2026 - Damage Reading Measured and Fixed (ISSUE-001, ISSUE-002, ISSUE-014)
 
 **Session Goal:** The owner asked for a thorough check of how each player's damage is read, since neutral, advantage and disadvantage are built on it, and then for the first two steps of the plan that came out of it: a damage test set, and a tighter crop with a new parser.

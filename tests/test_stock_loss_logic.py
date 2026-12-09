@@ -162,6 +162,13 @@ def test_blank_damage_display_overrides_damage_guess(monkeypatch):
     assert detect_losses(p1, STEADY, GAME_SCREEN, monkeypatch, p2_display_blank) == [(2, 34.0)]
 
 
+def test_other_players_loss_just_before_game_is_not_the_final_stock(monkeypatch):
+    # ISSUE-031: P1 loses a stock 3s before GAME!, then P2 loses the last one. P1's
+    # loss is recent, but the blank display says P2 lost, so the final stock is added.
+    losses = detect_losses(climb_then_die(), [95.0] * 80, GAME_SCREEN, monkeypatch, p2_display_blank)
+    assert losses == [(1, 31.0), (2, 34.0)]
+
+
 def test_both_displays_blank_falls_back_to_damage(monkeypatch):
     p2 = [min(130.0, i * 2.5) for i in range(80)]
     neither = lambda frame_index, roi: False  # noqa: E731

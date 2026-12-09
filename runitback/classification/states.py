@@ -126,6 +126,9 @@ class FrameState:
         p2_stock_loss: True if P2 lost a stock this frame
         scene_state: Positional scene classification (from ML model)
         disadvantage_type: Sub-type of disadvantage based on scene
+        p1_damage_read: What the reader returned for player 1 on this frame, before
+            tracking dropped impossible reads and filled gaps (None if no read)
+        p2_damage_read: The same for player 2
     """
 
     timestamp: float
@@ -141,6 +144,8 @@ class FrameState:
     p2_stock_loss: bool = False
     scene_state: str | None = None  # SceneState value (avoid circular import)
     disadvantage_type: DisadvantageType = DisadvantageType.UNKNOWN
+    p1_damage_read: float | None = None
+    p2_damage_read: float | None = None
 
 
 @dataclass

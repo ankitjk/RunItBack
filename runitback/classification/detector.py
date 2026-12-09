@@ -26,6 +26,7 @@ from typing import Any
 
 import numpy as np
 
+from runitback.classification.damage_track import carry_forward, reject_impossible_reads
 from runitback.classification.states import (
     DisadvantageType,
     FrameState,
@@ -46,6 +47,8 @@ from runitback.cv.ui_detector import (
 logger = logging.getLogger(__name__)
 
 # Final-stock detection without Gemini (ISSUE-005)
+REJECT_IMPOSSIBLE_READS = True  # drop reads that cannot be the damage on screen (damage_track.py)
+MAX_CARRIED_FRAMES: int | None = 10  # frames a missing read keeps the last value (5s); None = no limit
 FINAL_STOCK_SEARCH_FRAMES = 80  # search 40s back from a game's end for GAME! (0.5s frames)
 FINAL_STOCK_ALREADY_FOUND_SECS = 8.0  # a loss this close before GAME! is the final stock
 FINAL_STOCK_BLANK_CHECK_FRAMES = 4  # frames after GAME! checked for a blank damage display (2s)
@@ -237,8 +240,6 @@ class GameStateDetector:
             List of FrameState with damage values, stock counts, and scene state
         """
         frame_states: list[FrameState] = []
-        prev_p1_damage: float | None = None
-        prev_p2_damage: float | None = None
 
         # Batch scene classification for efficiency
         scene_states = []
@@ -324,17 +325,6 @@ class GameStateDetector:
                 p1_stocks = None
                 p2_stocks = None
 
-            # Use previous value as fallback if OCR fails
-            if p1_damage is None and prev_p1_damage is not None:
-                p1_damage = prev_p1_damage
-            if p2_damage is None and prev_p2_damage is not None:
-                p2_damage = prev_p2_damage
-
-            # Check if players are visible (not in magnifying glass)
-            # For now, we assume visible if we can read damage
-            p1_visible = p1_damage is not None
-            p2_visible = p2_damage is not None
-
             frame_states.append(
                 FrameState(
                     timestamp=frame.timestamp,
@@ -343,20 +333,32 @@ class GameStateDetector:
                     p2_damage=p2_damage,
                     p1_stocks=p1_stocks,
                     p2_stocks=p2_stocks,
-                    p1_visible=p1_visible,
-                    p2_visible=p2_visible,
                     state=GameState.UNKNOWN,
                     scene_state=scene_state,
+                    p1_damage_read=p1_damage,
+                    p2_damage_read=p2_damage,
                 )
             )
 
-            # Update previous values
-            if p1_damage is not None:
-                prev_p1_damage = p1_damage
-            if p2_damage is not None:
-                prev_p2_damage = p2_damage
-
+        self._track_damage(frame_states)
         return frame_states
+
+    @staticmethod
+    def _track_damage(frame_states: list[FrameState]) -> None:
+        """Set each frame's damage from the reads of the whole series.
+
+        Reads that cannot be the damage on screen are dropped (ISSUE-029), then a
+        frame with no read takes the last value, for a limited time (ISSUE-030).
+        The reads themselves stay in `p1_damage_read` and `p2_damage_read`.
+        """
+        for player in ("p1", "p2"):
+            reads = [getattr(fs, f"{player}_damage_read") for fs in frame_states]
+            if REJECT_IMPOSSIBLE_READS:
+                reads = reject_impossible_reads(reads)
+            for fs, value in zip(frame_states, carry_forward(reads, MAX_CARRIED_FRAMES)):
+                setattr(fs, f"{player}_damage", value)
+                # Visible means a damage value is known for the frame
+                setattr(fs, f"{player}_visible", value is not None)
 
     def _detect_state_transitions(
         self, frame_states: list[FrameState], frames: list | None = None
@@ -612,8 +614,10 @@ class GameStateDetector:
                 # Use damage drop to determine which player(s) lost a stock
                 # Both can lose stocks on trades
 
-                current_p1_damage = fs.p1_damage if fs.p1_damage is not None else 0
-                current_p2_damage = fs.p2_damage if fs.p2_damage is not None else 0
+                # A player with no damage value (no read for longer than a value is
+                # carried, ISSUE-030) has not been seen to drop: no loss from this check.
+                current_p1_damage = fs.p1_damage if fs.p1_damage is not None else float("inf")
+                current_p2_damage = fs.p2_damage if fs.p2_damage is not None else float("inf")
 
                 # Calculate damage drops - a real stock loss shows significant drop
                 p1_drop = (p1_damage_before_respawn or 0) - current_p1_damage
@@ -1399,16 +1403,21 @@ class GameStateDetector:
                 game_idx -= 1
 
             # Already caught by the damage-reset or respawn logic - don't double count.
+            # A loss just before GAME! is the final stock only if it is the loser's:
+            # the other player can lose a stock seconds before the game ends (ISSUE-031).
             game_time = fs_by_index[game_idx].timestamp
+            loser = self._loser_from_blank_damage(frame_by_index, game_idx)
+            recent = [
+                fs for fs in frame_states
+                if game_time - FINAL_STOCK_ALREADY_FOUND_SECS <= fs.timestamp <= game_time + 1.0
+            ]
             if any(
-                (fs.p1_stock_loss or fs.p2_stock_loss)
-                and game_time - FINAL_STOCK_ALREADY_FOUND_SECS <= fs.timestamp <= game_time + 1.0
-                for fs in frame_states
+                (fs.p1_stock_loss and loser != 2) or (fs.p2_stock_loss and loser != 1)
+                for fs in recent
             ):
                 logger.debug(f"Final stock before GAME! at {game_time:.1f}s already detected")
                 continue
 
-            loser = self._loser_from_blank_damage(frame_by_index, game_idx)
             if loser is not None:
                 fs = fs_by_index[game_idx]
                 if loser == 1:

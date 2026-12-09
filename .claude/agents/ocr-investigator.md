@@ -50,12 +50,16 @@ run on the same video is fast. Say so if a download is the slow part.
 
 ## Known failure modes - check these before theorizing
 
-Each is tracked in `docs/ISSUES.md` (ISSUE-001 to 004, 014); modes 1-4 were
-first described in the January 11 entry of `docs/DEVELOPMENT.md`:
+Open ones are tracked in `docs/ISSUES.md` (ISSUE-003, ISSUE-004); modes 2-4
+were first described in the January 11 entry of `docs/DEVELOPMENT.md`:
 
-1. **OCR misreads under visual effects.** Steve's mining blocks and particles
-   overlap the damage HUD; `13%` has been read as `113%`. Any damage value
-   that jumps by exactly 100 is this, not a real hit.
+1. **A misread the tracking did not drop.** The reader still gets a few percent
+   of reads wrong, mostly while the number shakes after a hit: a digit lost
+   (26 read as 2) or the decimal glued on (41.4 read as 414). The tracking
+   drops a read that leaves and comes straight back
+   (`runitback/classification/damage_track.py`), so compare what was read
+   (`p1_damage_read`) with what was used (`p1_damage`). A wrong value that
+   stays for several frames, or comes first in a game, is not dropped.
 2. **Stale max damage.** `p2_recent_max_damage` (and the P1 equivalent) can
    carry a value forward past the point it should have reset, making a later
    drop look like a kill - or masking a real one.
@@ -63,16 +67,10 @@ first described in the January 11 entry of `docs/DEVELOPMENT.md`:
    death, one from a new one - the guard blocks detection and the new death is
    missed.
 4. **Player attribution flips.** Deaths detected at the right time but
-   credited to the wrong player. Downstream of 1 and 2: accumulated OCR error
-   in max-damage tracking.
-5. **Player tags read as damage.** Found October 23 (Steve vs Palutena, 1:39).
-   The damage ROIs (`ui_detector.py:74-75`) extend to y=0.98 and take in the
-   player tag under each number. The parser's letter-to-digit substitutions
-   (`ocr.py:135-137`: O->0, L->1, B->8, G->6) turn a tag into a number, e.g.
-   "gleeb glob" -> 61, "rohan" -> 0. A phantom 0 fakes a reset; a phantom
-   non-zero blocks the `< 20` respawn check. Look at the raw OCR text for
-   letters, not just the parsed value. Merged decimals (`118.9` read as
-   `1189`) are dropped as > 999, so real high damage can go unread.
+   credited to the wrong player. Downstream of 1 and 2.
+5. **Fixed, for reading old reports:** until December 6, 2026 the damage
+   region took in the player tag, and tags were read as damage ("gleeb glob"
+   as 61); merged decimals over 999 were discarded. Neither happens now.
 
 ## What to report
 
