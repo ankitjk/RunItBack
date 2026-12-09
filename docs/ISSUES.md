@@ -24,42 +24,6 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
 
 ## High
 
-### ISSUE-029: Damage tracking accepts changes that cannot happen
-- **Area:** Game state, stock-loss detection - **Found:** 2026-12-06, damage-reading audit
-- **What happens:** Any rise of `hit_threshold` (4%) or more between two frames
-  counts as a hit, with no upper limit, and a fall that is not a reset to 0 is
-  taken as it is read. A single misread therefore makes a hit that never
-  happened and flips the state to advantage or disadvantage. The reader fixed on
-  2026-12-06 still misreads about 2% of visible numbers, mostly during the hit
-  animation, when the digits spread apart (26 read as 2) or the decimal is glued
-  on (77.8 read as 778).
-- **Evidence:** Game 1 of four benchmark sets with the reader before 2026-12-06:
-  335 rises of 4% or more, 143 of them over 70% in half a second. With the new
-  reader, 8 wrong and 6 missed in the 360 reads of
-  `data/damage_truth/damage_truth.json` (`tools/damage_truth.py score --misses`).
-- **Where:** `runitback/classification/detector.py:722` (deltas), `:769` (hits)
-- **Suggested fix:** Within a stock damage only rises: hold back a rise over
-  about 70% or a fall that is not to 0 until the next reads agree with it.
-
-### ISSUE-030: A missing damage read is replaced by the last value for ever
-- **Area:** Game state - **Found:** 2026-12-06, damage-reading audit (reading the code)
-- **What happens:** When a frame has no read, the previous value is used, with
-  no limit on how old it is. After a player's first read their damage is never
-  missing again, so `p1_visible`/`p2_visible` are always true, the
-  10-missing-frames game-transition check cannot fire, and a new game starts
-  with the last game's final damage until its first read. No wrong result has
-  been traced to it yet.
-- **Where:** `runitback/classification/detector.py:328` (carry forward),
-  `:435` (the check that needs a missing value)
-- **Suggested fix:** Let a carried value expire after a few frames.
-
-### ISSUE-031: Game-ending stock missed in Cloud vs Pit game 2 since the new damage reader
-- **Area:** Stock-loss detection - **Found:** 2026-12-06, stock-loss benchmark on the new damage reader
-- **What happens:** The last stock of the game (P2) is not reported: 4 losses
-  detected against 5 expected. The October 24 run, on the old reader, found it.
-  Cause unknown.
-- **Evidence:** `KfMZ9bQUbtk` game 2, 7:31, P2. Benchmark of 2026-12-06, Gemini off.
-
 ### ISSUE-003: `both_reset` guard blocks a real stock loss
 - **Area:** Stock-loss detection - **Found:** 2026-01-11 investigation
 - **What happens:** When both players read 0% - one from an earlier death, one
@@ -68,7 +32,10 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
   made this fire more often; not re-checked since.
 - **Evidence:** Steve vs Palutena 102.0s - log reads "Game transition detected
   (both players reset to 0%)" mid-game.
-- **Where:** `runitback/classification/detector.py:519` (and its uses at 540, 553, 566, 579)
+- **Checked 2026-12-08:** with the tracking rules of that day no loss in the
+  benchmark is missed, so nothing there shows this any more. The logic is
+  unchanged and `tests/test_stock_loss_logic.py` still marks the case as failing.
+- **Where:** `runitback/classification/detector.py:521` (and its uses at 542, 555, 568, 581)
 
 ### ISSUE-004: Stale max damage is carried forward
 - **Area:** Stock-loss detection - **Found:** 2026-01-11 investigation
@@ -77,13 +44,12 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
   value, crediting the death to the wrong player.
 - **Evidence:** Steve vs Palutena - stale P2 max of 113 (from 88.5s) took credit
   for P1's death at 100.5s.
-- **Where:** `runitback/classification/detector.py:486` (refill),
-  `:609` (`p2_damage_before_respawn = p2_recent_max_damage`)
+- **Where:** `runitback/classification/detector.py:488` (refill),
+  `:611` (`p2_damage_before_respawn = p2_recent_max_damage`)
 - **Note:** ISSUE-001 to 004 together caused the "right time, wrong player"
-  attribution flips (2 in the October 23 benchmark). ISSUE-001 and -002 were
-  fixed on 2026-12-06. The benchmark on the new reader that day had no
-  wrong-player case, and one mid-game miss on this set (game 1, 2:09, P2) that
-  has not been traced to this issue or to ISSUE-003.
+  attribution flips (2 in the October 23 benchmark). The benchmark of
+  2026-12-08 has no wrong-player case, no miss and no false positive, so
+  nothing there shows this any more; the logic is unchanged.
 
 ### ISSUE-013: Template-matching fallback misidentifies characters and ignores title hints
 - **Area:** Character detection - **Found:** 2026-10-23, verifying the fixed `/analyze` skill
@@ -165,6 +131,9 @@ measuring or improving accuracy. **Low** = tooling, docs, or performance.
 One line per fixed issue, newest first:
 `- ISSUE-NNN: <title> (fixed YYYY-MM-DD, DEVELOPMENT.md <Month D, YYYY>)`
 
+- ISSUE-031: Game-ending stock missed in Cloud vs Pit game 2 since the new damage reader (fixed 2026-12-08, DEVELOPMENT.md December 8, 2026)
+- ISSUE-030: A missing damage read is replaced by the last value for ever (fixed 2026-12-08, DEVELOPMENT.md December 8, 2026)
+- ISSUE-029: Damage tracking accepts changes that cannot happen (fixed 2026-12-08, DEVELOPMENT.md December 8, 2026)
 - ISSUE-014: Leading damage digit lost at the ROI's left edge (fixed 2026-12-06, DEVELOPMENT.md December 6, 2026)
 - ISSUE-002: Merged decimals make real high damage unreadable (fixed 2026-12-06, DEVELOPMENT.md December 6, 2026)
 - ISSUE-001: OCR reads player tags as damage (fixed 2026-12-06, DEVELOPMENT.md December 6, 2026)

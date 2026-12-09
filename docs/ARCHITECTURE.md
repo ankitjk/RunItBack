@@ -109,7 +109,8 @@ first GAME! that passes the flash check (it was sometimes the finishing blow).
   then reviewed by the owner (`checked_by` in the file); the parser's rules
   were written after seeing reads from these videos.
 - Remaining misreads come mostly from the hit animation (digits spread apart
-  or faded) and are for the tracking to reject (ISSUE-029). Parallel OCR
+  or faded) and from the decimal glued on (41.4% read as 414). The tracking
+  drops them (section 5). Parallel OCR
   exists but is off (ISSUE-011).
 
 Tried and rejected: recognition without text detection for every read (four
@@ -238,6 +239,27 @@ then
 `runitback/classification/detector.py`; data classes in `states.py`
 (`FrameState`, `StateSegment`, `StockLoss`, `GameStateAnalysis`).
 
+- **Damage tracking** (`runitback/classification/damage_track.py`,
+  `GameStateDetector._track_damage`): each frame keeps what the reader returned
+  (`p1_damage_read`, `p2_damage_read`); the damage the rules below use is made
+  from the whole series of reads:
+  - `reject_impossible_reads()` drops a read that cannot be the damage on
+    screen. Within a stock damage rises, falls a little (healing) or resets to
+    0, so a value that leaves and comes back did not happen. Dropped: a fall
+    followed, within `LOOKAHEAD_READS` (4) readable frames, by a read back at
+    the earlier damage or above; a rise followed by a read `MIN_BUMP_FALL` (10)
+    or more below it; in both cases only when the read after the return stays
+    there. Also a rise over `MAX_RISE` (100) that the next read does not carry
+    on from, and a fall to something other than 0 that the next read does not
+    agree with (within `FALL_AGREEMENT`, 30).
+  - `carry_forward()` gives a frame with no read the last value, for at most
+    `MAX_CARRIED_FRAMES` (10 frames, 5s). After that the damage is unknown
+    (None) until the next read.
+  - Measured December 8, 2026 on the 20 benchmark games (15,434 reads, Gemini
+    off): 163 reads dropped (1.1%). Between consecutive values, rises over 70
+    went from 97 to 0, falls that are not a reset from 134 to 0, and hits from
+    1,209 to 1,163. The state changed on 1.9% of frames. The rules were written
+    on these games; no other video has been checked.
 - A damage increase of at least `hit_threshold` (4.0) is a hit. The opponent
   hit -> **advantage**; you hit -> **disadvantage**.
 - Back to **neutral** when the scene is `both_grounded`, or after
@@ -249,8 +271,10 @@ then
 - Disadvantage segments are tagged (juggle, offstage/edgeguard, ledgetrap, tech
   chase, respawning) from the scene class.
 
-Tried and rejected: per-frame state without duration filtering (OCR noise made
-it flicker); detecting grounded/airborne with classical image processing (89
+Tried and rejected: dropping every excursion that a single later read
+contradicts (a hit from 0 to 33, read four times, was dropped because the next
+read, 57, came back as 7 - so a return must be confirmed by the read after it);
+per-frame state without duration filtering (OCR noise made it flicker); detecting grounded/airborne with classical image processing (89
 characters, costumes, effects) - the scene classifier does this instead.
 
 ## 6. Stock losses
@@ -261,11 +285,12 @@ characters, costumes, effects) - the scene classifier does this instead.
 |---|---|
 | **Damage reset** (main) | Damage <= 2% for `CONFIRM_FRAMES` (3) frames in a row, after a recent maximum >= `MIN_KILL_DAMAGE` (50) |
 | **Respawn** | When a run of `respawning` frames ends, a player whose damage is now under 20% and at least 20 below their recent maximum lost a stock (both can, on a trade) |
-| **Final stock** | Find the GAME! screen (searching back up to 40s from the game's end). The loser is the player whose damage display is blank in the 2s after it; fallback: clearly higher damage before it; otherwise nothing is recorded |
+| **Final stock** | Find the GAME! screen (searching back up to 40s from the game's end). The loser is the player whose damage display is blank in the 2s after it; fallback: clearly higher damage before it; otherwise nothing is recorded. Skipped when a loss was already found in the 8s before GAME! (`FINAL_STOCK_ALREADY_FOUND_SECS`), unless that loss is the other player's |
 | **Gemini post-pass** (off without a key) | Low-percent kills and unattributed respawns, from the stock-count splash |
 
 - `STOCK_LOSS_COOLDOWN`: 10s per player.
 - A guard treats both players resetting together as a game transition (ISSUE-003).
+- A player whose damage is unknown is never given a loss by the respawn rule.
 - Cap of 3 losses per player per game. It always keeps the game's final stock:
   the earliest loss within `FINAL_STOCK_WINDOW_SECS` (6s) of the game's end.
 
@@ -277,9 +302,12 @@ right, 0 wrong, 3 undecided and was adopted.
 
 **Benchmark** (`tools/test_stock_losses.py`; 6 sets, 20 games, 89 hand-labelled
 losses; a detection must be within 5s and credit the right player): recall
-97.8% (87/89), 2 false positives, precision 97.8% - December 6, 2026, Gemini
-off (before the damage reader of section 3: 83.1%, 27 false positives, October
-24, 2026). Per-set results are in the README. Runs with and without Gemini are not
+100% (89/89), no false positives - December 8, 2026, Gemini off. Before the
+damage tracking of section 5: 97.8% (87/89), 2 false positives (December 6,
+2026). Before the damage reader of section 3: 83.1%, 27 false positives
+(October 24, 2026). The tracking rules and the final-stock rule were written
+on these six sets, so the figure says they no longer fail here, not how often
+they fail elsewhere. Per-set results are in the README. Runs with and without Gemini are not
 comparable.
 
 ## 7. Stages (detector switched off)

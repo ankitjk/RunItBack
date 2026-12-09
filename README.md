@@ -38,7 +38,7 @@ loser's damage number disappears while the winner's stays on screen.
 
 Stock-loss detection against hand-labeled timestamps for 6 full tournament
 sets (a detection must be within 5s **and** credit the right player). Measured
-December 6, 2026, **without** a Gemini key:
+December 8, 2026, **without** a Gemini key:
 
 | Set | Recall | False positives |
 |-----|--------|-----------------|
@@ -46,16 +46,16 @@ December 6, 2026, **without** a Gemini key:
 | Ken vs Sonic | 100% (13/13) | 0 |
 | Dark Pit vs Ken | 100% (18/18) | 0 |
 | Mario vs Ness | 100% (13/13) | 0 |
-| Steve vs Palutena | 96% (22/23) | 2 |
-| Cloud vs Pit | 93% (13/14) | 0 |
-| **Total** | **97.8% (87/89)** | **2** (precision 97.8%) |
+| Steve vs Palutena | 100% (23/23) | 0 |
+| Cloud vs Pit | 100% (14/14) | 0 |
+| **Total** | **100% (89/89)** | **0** |
 
-The run before it (October 24, 2026) scored 83.1% (74/89) with 27 false
-positives. The difference is the damage reader: it now reads a region holding
-only the number, and no longer turns player tags or clipped digits into damage
-values. Nothing else in detection changed. The two losses still missed and the
-two false positives are listed in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md)
-(December 6, 2026); known causes are in [docs/ISSUES.md](docs/ISSUES.md).
+These six sets are also the ones the detection rules were written on, so this
+says the known failures on them are gone, not that detection is perfect on a
+new video. Earlier runs: 97.8% (87/89) with 2 false positives on December 6,
+2026, before damage tracking dropped impossible reads; 83.1% (74/89) with 27
+false positives on October 24, 2026, before the damage reader was replaced.
+The record of each change is in [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md).
 
 **Gemini** is strongly recommended for character identification - without it,
 template matching named Steve vs Palutena as Little Mac vs Zero Suit Samus.
@@ -251,6 +251,7 @@ runitback/
 │   └── stock_counter_detector.py
 └── classification/
     ├── states.py              # GameState, FrameState, StateSegment, StockLoss
+    ├── damage_track.py        # Damage per frame from the reads: impossible reads dropped, gaps filled
     └── detector.py            # Game-state and stock-loss detection
 ```
 
@@ -290,10 +291,9 @@ Open bugs are tracked in [docs/ISSUES.md](docs/ISSUES.md). The main ones:
   `unknown`.
 - **OCR misreads** - about 4% of damage readings are wrong or missing, mostly
   while the number shakes after a hit (323 of 337 right on a 360-read check,
-  `tools/damage_truth.py`). The tracking does not yet reject an impossible jump.
-- **False positives** - OCR misreads can register a death that did not happen
-  (27 across the benchmark), and a 3-stock cap then has to choose which
-  detections to keep.
+  `tools/damage_truth.py`). The tracking drops a read that cannot be the damage
+  on screen (a value that leaves and comes straight back), which removes most
+  of their effect; its rules have only been checked on the six benchmark sets.
 - **Characters** are unreliable without Gemini (see Results).
 - **Scene classifier training data** comes from a single labeled set; more
   labeled sets are the main path to better respawn detection.

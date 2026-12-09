@@ -37,6 +37,7 @@ are in docs/ARCHITECTURE.md.
 | `runitback/game_bounds.py` | Game boundaries from GO!/GAME! screens and the HUD, shared with the label skeleton |
 | `runitback/classification/detector.py` | Game state and stock-loss detection |
 | `runitback/classification/states.py` | `FrameState`, `StateSegment`, `StockLoss` |
+| `runitback/classification/damage_track.py` | Damage per frame from the reads: impossible reads dropped, gaps filled |
 | `runitback/cv/ocr.py` | Damage reading (PaddleOCR) |
 | `runitback/cv/ui_detector.py` | HUD regions, GO!/GAME! detection, frame types |
 | `runitback/cv/scene_classifier.py` | Scene classification (ConvNeXt-Tiny, ONNX) |

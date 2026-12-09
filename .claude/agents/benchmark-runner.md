@@ -59,7 +59,7 @@ you measured rather than presenting a misleading delta.
   expected for
 - Right-time-wrong-player cases listed separately from genuine misses
 
-## Baseline (measured WITHOUT Gemini, December 6, 2026)
+## Baseline (measured WITHOUT Gemini, December 8, 2026)
 
 The current configuration. The only with-Gemini run (January 11: 75.3%, 67/89)
 predates large code changes and is not a baseline for anything.
@@ -70,13 +70,14 @@ predates large code changes and is not a baseline for anything.
 | Ken vs Sonic | 100% (13/13) | 0 |
 | Dark Pit vs Ken | 100% (18/18) | 0 |
 | Mario vs Ness | 100% (13/13) | 0 |
-| Steve vs Palutena | 96% (22/23) | 2 |
-| Cloud vs Pit | 93% (13/14) | 0 |
-| **Total** | **97.8% (87/89)** | **2** (precision 97.8%) |
+| Steve vs Palutena | 100% (23/23) | 0 |
+| Cloud vs Pit | 100% (14/14) | 0 |
+| **Total** | **100% (89/89)** | **0** |
 
-Steve vs Palutena holds both false positives and one of the two misses; the
-other miss is ISSUE-031 (Cloud vs Pit). The October 24, 2026 run, before the
-damage reader was replaced, scored 83.1% (74/89) with 27 false positives.
+Every loss is matched and there is no false positive, so any miss or false
+positive in a new run is a change. Earlier runs: 97.8% (87/89), 2 false
+positives (December 6, 2026); 83.1% (74/89), 27 false positives (October 24,
+2026).
 
 ## Do not
 
