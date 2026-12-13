@@ -2,11 +2,24 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** December 11, 2026
+**Last Updated:** December 12, 2026
 
 ---
 
 ## Changelog
+
+### December 12, 2026 - A Scramble State in the Game-State Truth
+
+**Changes:**
+- `docs/GAME_STATES.md`, `label_format/schemas/game_state.json` - a fourth class, `scramble` (key 4): the players hitting each other in quick succession with neither in control, such as a series of trades or hits back and forth offstage. The owner asked for it. Without it that time had to be labelled as neutral, which it is not (neither player is back to even), or as advantage changing sides several times a second, which is slow to label and means little at 0.5s frames. It replaces the draft trade rule. How one starts and ends (a hit back answered within about a second; ends at an unanswered hit or when both are back to even) is a draft for the owner to correct.
+- `tools/state_truth.py` - the analysis reports no scramble, so it can never agree with one. Time labelled `scramble` gets its own row showing what was reported during it and is left out of the agreement; an advantage reported during a labelled scramble is not listed as one nobody labelled.
+- `tests/test_state_truth.py` - both of those.
+- Docs: `docs/ARCHITECTURE.md` (section 5), `label_format/README.md`, `data/game_state/truth/README.md`.
+
+**Results:**
+- Not measured: no game is labelled yet. Fast tests: 323 passed.
+
+---
 
 ### December 8, 2026 - A Way to Measure Neutral and Advantage (no truth labelled yet)
 
