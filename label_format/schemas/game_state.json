@@ -1,0 +1,35 @@
+{
+  "schema_format": 1,
+  "project": "RunItBack game states",
+  "description": "Neutral and advantage in Super Smash Bros. Ultimate gameplay, labelled per game of a set.",
+  "group_name": "game",
+  "generated_from": [
+    "docs/GAME_STATES.md",
+    "tools/state_truth.py"
+  ],
+  "classes": [
+    {
+      "id": "neutral",
+      "key": "1",
+      "color": "#9E9E9E",
+      "definition": "Neither player is at a disadvantage: both have the same or a\nsimilar number of options, and no hit has landed since both were last back to\neven.",
+      "examples": []
+    },
+    {
+      "id": "p1_advantage",
+      "key": "2",
+      "color": "#2196F3",
+      "definition": "Player 1 hit player 2, and player 2 is not yet back to even:\nin hitstun, being juggled, offstage and recovering, on the ledge, knocked down\nor grabbed.",
+      "examples": []
+    },
+    {
+      "id": "p2_advantage",
+      "key": "3",
+      "color": "#F44336",
+      "definition": "Player 2 hit player 1, and player 1 is not yet back to even:\nin hitstun, being juggled, offstage and recovering, on the ledge, knocked down\nor grabbed.",
+      "examples": []
+    }
+  ],
+  "group_fields": [],
+  "guide": "## Terms\n\n- **Player 1** is the left HUD, **player 2** the right.\n- **Back to even**: back on the stage (or a platform) and able to act, with\n  the same or a similar number of options as the opponent. A player in\n  hitstun, tumbling, knocked down, grabbed, in the air being juggled, offstage\n  or on the ledge is not back to even.\n- **Hit**: an attack or grab that connects and puts the other player in\n  hitstun, a throw, tumble or knockdown. A hit on a shield is not a hit.\n\n## Rules\n\n1. Label from the frame the hit connects, not from when the damage number\n   changes.\n2. An advantage **starts** at a hit. Nothing else starts one: pressure on a\n   shield, a player who jumped offstage by choice, or a missed tech with no\n   hit before it are still `neutral`.\n3. An advantage **ends** when the player who was hit is back to even: on the\n   stage and able to act, with the same or a similar number of options as\n   their opponent. Being able to act is not enough on its own: a player who\n   can act but is still above the opponent, offstage or on the ledge has fewer\n   options and is still at a disadvantage. It also ends the moment they hit\n   back, and the label then goes straight to the other player's advantage.\n4. The player in advantage does not need to keep landing hits. They can keep\n   the opponent offstage, in a juggle or on the ledge, and it is still their\n   advantage until the opponent is back to even, however long that takes.\n5. A trade (both hit at once) is `neutral`, unless it leaves one player\n   clearly unable to act while the other follows up; then it is that\n   follow-up player's advantage from the trade.\n6. A stock loss ends the advantage at the knockout. The time from the knockout\n   until the respawned player comes off the platform is `neutral`.\n7. Before GO!, after GAME!, and pauses are not labelled."
+}

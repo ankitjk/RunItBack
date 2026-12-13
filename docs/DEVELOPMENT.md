@@ -2,11 +2,32 @@
 
 The changelog of RunItBack: what changed in each session, why, and what was measured. Entries are history and are not rewritten; later corrections are added as dated notes. How the pipeline works *now* is in [ARCHITECTURE.md](ARCHITECTURE.md), and open bugs are in [ISSUES.md](ISSUES.md).
 
-**Last Updated:** December 8, 2026
+**Last Updated:** December 11, 2026
 
 ---
 
 ## Changelog
+
+### December 8, 2026 - A Way to Measure Neutral and Advantage (no truth labelled yet)
+
+**Session Goal:** Step 5 of the damage plan: ground truth for neutral, advantage and disadvantage, which every earlier measurement stops short of.
+
+**Changes:**
+- `docs/GAME_STATES.md` (new) - what the labels mean. The owner chose "hit to recovery": an advantage starts at a hit and lasts until the hit player is back to even or hits back, with or without further damage. The first draft ended it when the hit player was "free to act"; on December 11 the owner corrected that: it ends when they are back on stage, able to act, with the same or a similar number of options as the opponent, so a player who can act but is still being juggled, offstage or on the ledge is still at a disadvantage. The owner also confirmed that only a hit starts an advantage and that it needs no further hits to continue. Trades, the time after a knockout and the hit back are still a draft for the owner to correct.
+- `label_format/schemas/game_state.json` (new, generated) - three classes, `neutral`, `p1_advantage`, `p2_advantage`. The web labeller already loads another schema from a link's `?schema=` and does not send with one, so no labelling tool had to be written. Respawn is not a class of its own: the owner did not choose one, and the tool reports that time as neutral.
+- `tools/state_truth.py` (new) - `schema` writes the schema from the definitions; `score` runs the analysis as `analyze` does (0.5s frames, player 1's side) on the games that hold labelled time and compares at every sampled frame inside a labelled segment. Truth goes in `data/game_state/truth/`, labelled from a blank file so it is not anchored on the tool's output.
+- `tests/test_state_truth.py` (new) - the schema is up to date and has what the web labeller requires; the comparison on small made-up cases.
+- Docs: `CLAUDE.md`, `docs/ARCHITECTURE.md` (section 5), `label_format/README.md`.
+
+**Results:**
+- Not measured: no game is labelled. `score` was run once on a made-up truth file to see that it runs end to end (Steve vs Palutena game 1, about 4 minutes).
+- The schema was checked by reading the web labeller's loader, not by loading it in the page.
+- Fast tests: 321 passed.
+
+**Left Open:**
+- The owner labels three games (one each from Steve vs Palutena, Cloud vs Pit and Mario vs Ness), then the first numbers.
+
+---
 
 ### December 8, 2026 - Damage Tracking Drops Impossible Reads (ISSUE-029, ISSUE-030, ISSUE-031)
 

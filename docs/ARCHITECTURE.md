@@ -271,6 +271,13 @@ then
 - Disadvantage segments are tagged (juggle, offstage/edgeguard, ledgetrap, tech
   chase, respawning) from the scene class.
 
+- **Not measured yet.** `tools/state_truth.py score` compares the reported
+  states with labelled truth in `data/game_state/truth/` (rules in
+  `docs/GAME_STATES.md`), at every sampled frame inside a labelled segment:
+  seconds of each labelled state reported as each state, how many labelled
+  advantages were found and how late, and reported advantages nobody
+  labelled. No game is labelled yet (December 8, 2026), so there is no number.
+
 Tried and rejected: dropping every excursion that a single later read
 contradicts (a hit from 0 to 33, read four times, was dropped because the next
 read, 57, came back as 7 - so a return must be confirmed by the read after it);
