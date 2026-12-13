@@ -19,11 +19,11 @@ def test_the_schema_file_is_up_to_date():
     assert result.returncode == 0, result.stderr + result.stdout
 
 
-def test_the_schema_has_the_three_states_and_what_the_web_labeller_requires():
+def test_the_schema_has_the_states_and_what_the_web_labeller_requires():
     schema = json.loads(st.SCHEMA_PATH.read_text())
     assert schema["schema_format"] == 1
-    assert [c["id"] for c in schema["classes"]] == ["neutral", "p1_advantage", "p2_advantage"]
-    assert len({c["key"] for c in schema["classes"]}) == 3
+    assert [c["id"] for c in schema["classes"]] == ["neutral", "p1_advantage", "p2_advantage", "scramble"]
+    assert len({c["key"] for c in schema["classes"]}) == 4
     assert all(c["definition"] and c["color"].startswith("#") and len(c["color"]) == 7 for c in schema["classes"])
     assert schema["group_name"] == "game" and schema["group_fields"] == []
     assert "## Rules" in schema["guide"]
@@ -75,6 +75,23 @@ def test_compare_lists_a_reported_advantage_nobody_labelled():
     false = st.compare(TRUTH, reported, TIMES)["false_advantages"]
     # In neutral; the wrong player's; the one after 10.0 is outside labelled time and not judged.
     assert [(f["start"], f["state"]) for f in false] == [(1.0, "p2_advantage"), (8.5, "p1_advantage")]
+
+
+def test_a_scramble_is_counted_but_is_neither_an_advantage_to_find_nor_a_false_one():
+    truth = [(0.0, 2.0, "neutral"), (2.0, 4.0, "scramble"), (4.0, 6.0, "p1_advantage")]
+    reported = [(0.0, 2.5, "neutral"), (2.5, 3.5, "p2_advantage"), (3.5, 6.0, "p1_advantage")]
+    result = st.compare(truth, reported, [i * 0.5 for i in range(12)])
+    assert result["confusion"][("scramble", "p2_advantage")] == 2
+    assert [a["state"] for a in result["advantages"]] == ["p1_advantage"]
+    assert result["false_advantages"] == []
+
+
+def test_the_report_leaves_scramble_out_of_the_agreement(capsys):
+    confusion = {("neutral", "neutral"): 6, ("p1_advantage", "neutral"): 2, ("scramble", "neutral"): 4}
+    st.report({"v": {"confusion": confusion, "advantages": [], "false_advantages": []}}, misses=False)
+    out = capsys.readouterr().out
+    assert "Agreement: 75.0% of 4s labelled neutral or advantage" in out
+    assert "Labelled scramble, which the analysis does not report: 2s" in out
 
 
 def test_a_frame_no_segment_covers_is_not_reported():

@@ -276,7 +276,10 @@ then
   `docs/GAME_STATES.md`), at every sampled frame inside a labelled segment:
   seconds of each labelled state reported as each state, how many labelled
   advantages were found and how late, and reported advantages nobody
-  labelled. No game is labelled yet (December 8, 2026), so there is no number.
+  labelled. The truth has a fourth state, `scramble` (hits back and forth with
+  neither player in control), which the analysis does not report: that time is
+  shown with what was reported during it and left out of the agreement. No
+  game is labelled yet (December 12, 2026), so there is no number.
 
 Tried and rejected: dropping every excursion that a single later read
 contradicts (a hit from 0 to 33, read four times, was dropped because the next

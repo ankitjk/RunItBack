@@ -3,7 +3,7 @@
 
 The truth is one label file per video in data/game_state/truth/ (the label
 format of label_format/README.md), whose segments say `neutral`,
-`p1_advantage` or `p2_advantage` by the rules in docs/GAME_STATES.md. It is
+`p1_advantage`, `p2_advantage` or `scramble` by the rules in docs/GAME_STATES.md. It is
 labelled in the web labeller with the schema this tool writes:
 
     https://ankitjk.github.io/runitback-web-labeler/?schema=https://raw.githubusercontent.com/ankitjk/RunItBack/main/label_format/schemas/game_state.json
@@ -19,7 +19,9 @@ Usage:
 `score` runs the same steps as `analyze` (frames every 0.5s, game detection,
 state detection from player 1's side) and compares the state it reports with
 the truth at every sampled frame inside a labelled segment. About 4 minutes a
-game. Time outside a labelled segment is not scored.
+game. Time outside a labelled segment is not scored. The analysis has no
+scramble state, so time labelled `scramble` is shown with what was reported
+during it and left out of the agreement.
 """
 
 from __future__ import annotations
@@ -46,8 +48,13 @@ STATE_CLASSES = (
     ("neutral", "1", "#9E9E9E"),
     ("p1_advantage", "2", "#2196F3"),
     ("p2_advantage", "3", "#F44336"),
+    ("scramble", "4", "#FF9800"),
 )
 STATES = tuple(c for c, _, _ in STATE_CLASSES)
+# Labelled, but not a state the analysis reports: never counted as agreement.
+UNREPORTED_STATES = ("scramble",)
+REPORTED_STATES = tuple(s for s in STATES if s not in UNREPORTED_STATES)
+ADVANTAGE_STATES = ("p1_advantage", "p2_advantage")
 Segment = tuple[float, float, str]  # start, end, state
 # What the analysis reports when no segment covers a frame.
 NOT_REPORTED = "not_reported"
@@ -124,7 +131,8 @@ def compare(truth: list[Segment], reported: list[Segment],
             time: start, end, state, found (some sample in it is reported as that
             state) and delay (first such sample minus the start; None if not found).
         false_advantages: reported advantage segments that no truth segment of
-            the same state overlaps, among those that overlap labelled time.
+            the same state, or labelled scramble, overlaps, among those that
+            overlap labelled time.
     """
     confusion: Counter = Counter()
     for t in times:
@@ -135,7 +143,7 @@ def compare(truth: list[Segment], reported: list[Segment],
     advantages = []
     for start, end, state in truth:
         inside = [t for t in times if start <= t < end]
-        if state == "neutral" or not inside:
+        if state not in ADVANTAGE_STATES or not inside:
             continue
         hits = [t for t in inside if state_at(reported, t) == state]
         advantages.append({"start": start, "end": end, "state": state, "found": bool(hits),
@@ -146,7 +154,8 @@ def compare(truth: list[Segment], reported: list[Segment],
         if state == "neutral":
             continue
         labelled = any(s < end and start < e for s, e, _ in truth)
-        matched = any(s < end and start < e and truth_state == state for s, e, truth_state in truth)
+        matched = any(s < end and start < e and truth_state in (state, *UNREPORTED_STATES)
+                      for s, e, truth_state in truth)
         if labelled and not matched:
             false_advantages.append({"start": start, "end": end, "state": state})
     return {"confusion": confusion, "advantages": advantages, "false_advantages": false_advantages}
@@ -197,17 +206,22 @@ def report(results: dict[str, dict], misses: bool) -> None:
     total: Counter = Counter()
     for result in results.values():
         total.update(result["confusion"])
-    columns = (*STATES, NOT_REPORTED)
+    columns = (*REPORTED_STATES, NOT_REPORTED)
     print(f"\n{'truth':14}" + "".join(f"{c:>15}" for c in columns) + f"{'agree':>9}")
     for actual in STATES:
         row = [total[(actual, c)] for c in columns]
-        share = f"{row[columns.index(actual)] / sum(row) * 100:7.1f}%" if sum(row) else "       -"
+        scored_row = actual in REPORTED_STATES and sum(row)
+        share = f"{row[columns.index(actual)] / sum(row) * 100:7.1f}%" if scored_row else "       -"
         print(f"{actual:14}" + "".join(f"{_seconds(n):>15}" for n in row) + f"{share:>9}")
-    scored = sum(total.values())
-    agreed = sum(total[(s, s)] for s in STATES)
+    scored = sum(n for (actual, _), n in total.items() if actual in REPORTED_STATES)
+    agreed = sum(total[(s, s)] for s in REPORTED_STATES)
     if scored:
         print(f"\nAgreement: {agreed / scored * 100:.1f}% of {scored * FRAME_INTERVAL:.0f}s labelled "
-              f"({len(results)} video(s))")
+              f"neutral or advantage ({len(results)} video(s))")
+    unscored = sum(total.values()) - scored
+    if unscored:
+        print(f"Labelled scramble, which the analysis does not report: {unscored * FRAME_INTERVAL:.0f}s, "
+              "not in the agreement")
     advantages = [a for r in results.values() for a in r["advantages"]]
     found = [a for a in advantages if a["found"]]
     false = [f for r in results.values() for f in r["false_advantages"]]
